@@ -68,6 +68,11 @@
       </div>
     </div>
 
+    <ion-button expand="block" (click)="acessarCursoCompleto()">
+      <ion-icon slot="start" name="play-circle-outline" aria-hidden="true"></ion-icon>
+      Acessar curso completo
+    </ion-button>
+
     <p *ngIf="carregando" role="status">Carregando progresso...</p>
     <div *ngIf="mensagemErro" role="alert"><p>{{ mensagemErro }}</p><ion-button (click)="ionViewWillEnter()">Tentar novamente</ion-button></div>
     <div class="lesson-list" *ngIf="!carregando && !mensagemErro">

@@ -3,15 +3,10 @@ import { Router } from '@angular/router';
 
 import { Curso } from '../services/curso';
 import { SupabaseService } from '../services/supabase.service';
+import { defaultProfilePhoto, loadProfilePhoto } from '../profile/profile-photo';
+import { CourseSummary, upcomingCourses } from '../courses/upcoming-courses';
 
-interface CursoResumo {
-  id: number;
-  titulo: string;
-  categoria: string;
-  imagem: string;
-  duracao?: string;
-  corThumb: string;
-}
+const searchText = (value: string): string => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 @Component({
   selector: 'app-dashboard',
@@ -23,8 +18,8 @@ export class DashboardPage {
 
   termoBusca = '';
   nomeUsuario = '';
-  fotoPerfil = 'assets/perfil.png';
-  cursos: CursoResumo[] = [];
+  fotoPerfil = defaultProfilePhoto;
+  readonly cursos: CourseSummary[];
 
   constructor(
     private readonly router: Router,
@@ -37,8 +32,9 @@ export class DashboardPage {
       categoria: curso.categoria,
       imagem: curso.imagem,
       duracao: curso.cargaHoraria,
-      corThumb: 'thumb-cyber'
-    }];
+      descricao: '5 capítulos com práticas guiadas',
+      disponivel: true
+    }, ...upcomingCourses];
   }
 
   async ionViewWillEnter(): Promise<void> {
@@ -50,28 +46,27 @@ export class DashboardPage {
       metadata?.['name'] ??
       '';
 
-    this.fotoPerfil =
-      metadata?.['avatar_url'] ??
-      metadata?.['picture'] ??
-      'assets/perfil.png';
+    this.fotoPerfil = data.user ? loadProfilePhoto(data.user.id, metadata ?? {}) : defaultProfilePhoto;
   }
 
-  get cursosFiltrados(): CursoResumo[] {
-    const termo = this.termoBusca
-      .trim()
-      .toLowerCase();
+  get cursosFiltrados(): CourseSummary[] {
+    const termo = searchText(this.termoBusca.trim());
 
     if (!termo) {
       return this.cursos;
     }
 
     return this.cursos.filter(curso =>
-      curso.titulo.toLowerCase().includes(termo) ||
-      curso.categoria.toLowerCase().includes(termo)
+      searchText(curso.titulo).includes(termo) ||
+      searchText(curso.categoria).includes(termo)
     );
   }
 
-  async abrirCurso(curso: CursoResumo): Promise<void> {
+  async abrirCurso(curso: CourseSummary): Promise<void> {
+    if (!curso.disponivel) {
+      await this.router.navigate(['/courses/em-breve', curso.id]);
+      return;
+    }
     try {
       await this.supabase.registrarAtividade({
         tipo: 'curso_acessado',
@@ -94,6 +89,6 @@ export class DashboardPage {
   }
 
   usarAvatarPadrao(): void {
-    this.fotoPerfil = 'assets/perfil.png';
+    this.fotoPerfil = defaultProfilePhoto;
   }
 }

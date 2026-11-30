@@ -179,7 +179,7 @@
 
         {{
           perguntaAtual === perguntas.length - 1
-            ? 'Finalizar quiz'
+            ? 'Finalizar avaliação'
             : 'Próxima'
         }}
 
@@ -226,29 +226,11 @@
     </span>
 
 
-    <h1>
-
-      {{ nota }}%
-
-    </h1>
-
-
     <h2>
 
       {{ getMensagemResultado() }}
 
     </h2>
-
-
-    <p>
-
-      Você acertou
-      <strong>{{ acertos }}</strong>
-      de
-      <strong>{{ perguntas.length }}</strong>
-      questões.
-
-    </p>
 
 
     <!-- Status -->
@@ -293,16 +275,13 @@
     <p role="status" *ngIf="salvando">Salvando resultado...</p>
     <p role="status" *ngIf="registroSalvo">Resultado salvo no seu histórico.</p>
     <div *ngIf="erroRegistro" role="alert"><p class="history-error">{{ erroRegistro }}</p><ion-button (click)="salvarResultado()" [disabled]="salvando">Tentar salvar novamente</ion-button></div>
-    <div class="answer-review">
-      <h2>Revisão das respostas</h2>
-      <article *ngFor="let pergunta of perguntas; let i = index">
-        <strong>{{ respostas[i] === pergunta.respostaCorreta ? '✓ Correta' : '↻ Revisar' }} · Questão {{ i + 1 }}</strong>
-        <h3>{{ pergunta.pergunta }}</h3>
-        <p>Sua resposta: {{ pergunta.opcoes[respostas[i]] }}</p>
-        <p *ngIf="respostas[i] !== pergunta.respostaCorreta">Resposta correta: {{ pergunta.opcoes[pergunta.respostaCorreta] }}</p>
-        <p>{{ pergunta.explicacao }}</p>
+    <app-assessment-report *ngIf="resultado as relatorio" [result]="relatorio" [questions]="perguntas" [answers]="respostas" />
+    <section class="answer-review" *ngIf="tentativas.length">
+      <h2>Histórico de tentativas</h2>
+      <article *ngFor="let tentativa of tentativas">
+        {{ tentativa.data | date:'dd/MM/yyyy HH:mm' }} · {{ tentativa.nota.toFixed(1).replace('.', ',') }}/10
       </article>
-    </div>
+    </section>
 
 
     <!-- Botões -->
@@ -321,7 +300,7 @@
           slot="start"
         ></ion-icon>
 
-        Refazer quiz
+        Refazer avaliação
 
       </ion-button>
 

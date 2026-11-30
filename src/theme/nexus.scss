@@ -60,8 +60,6 @@
 #nexus-app .auth-toggle:has(.toggle-slider.register) .toggle-btn:last-of-type { color: #10253e; }
 #nexus-app .auth-form-container { padding-top: 28px; }
 #nexus-app .auth-input { --background: #fff; --color: #101e35; --placeholder-color: #687b91; border: 1px solid #dce4ef; }
-#nexus-app .auth-footer-link::before { content: 'ou'; }
-#nexus-app .auth-footer-link button { padding: 14px 24px; border-radius: 14px; background: white; color: #25478f; min-height: 48px; border: 1px solid #dce4ef; }
 #nexus-app .btn-link { min-height: 44px; }
 #nexus-app .tab-bar { border: 1px solid #dce4ef; background: #fffffff5; box-shadow: 0 8px 30px #10253e12; padding: 6px 10px; }
 #nexus-app .tab-item { min-width: 52px; min-height: 48px; flex-direction: column; gap: 2px; }
@@ -82,5 +80,11 @@
 }
 @media (max-width: 380px) { #nexus-app .tab-bar { left: 10px; right: 10px; } #nexus-app .quiz-container { padding-inline: 16px; } }
 @media (prefers-reduced-motion: reduce) {
-  #nexus-app *, #nexus-app *::before, #nexus-app *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  #nexus-app :not(.splash-motion, .splash-motion *),
+  #nexus-app :not(.splash-motion, .splash-motion *)::before,
+  #nexus-app :not(.splash-motion, .splash-motion *)::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,0 +1,195 @@
+<ion-content class="course-content">
+  <main class="course-shell">
+    <a class="back-link" routerLink="/courses"><ion-icon name="arrow-back-outline" aria-hidden="true"></ion-icon> Voltar ao curso</a>
+
+    <header class="course-hero">
+      <div>
+        <p class="hero-label">Nexus · Cibersegurança</p>
+        <h1>Curso completo</h1>
+        <p>Estude cinco módulos com videoaulas, práticas e avaliações.</p>
+      </div>
+      <img src="assets/brand/nexus-mark.svg" alt="" width="82" height="82">
+    </header>
+
+    <p *ngIf="loading" role="status">Carregando seu curso…</p>
+    <p *ngIf="error" class="alert" role="alert">{{ error }}</p>
+    <p *ngIf="paymentNotice" class="demo-note" role="status">{{ paymentNotice }}</p>
+    <ng-container *ngIf="progress as current">
+      <section *ngIf="view === 'overview'" class="panel overview">
+        <div>
+          <h2>Aprenda no seu ritmo</h2>
+          <p>Assista às aulas, baixe os materiais e conclua as avaliações para obter o certificado acadêmico.</p>
+          <p class="demo-note">A aquisição faz parte da demonstração acadêmica. Nenhum pagamento real é realizado.</p>
+          <ion-button (click)="go('checkout')">{{ current.payment === 'pending' ? 'Retomar aquisição' : 'Adquirir acesso simulado' }}</ion-button>
+        </div>
+        <ol class="summary-list">
+          <li *ngFor="let module of modules"><strong>{{ module.title }}</strong><span>{{ module.lesson }} · {{ module.duration }}</span></li>
+        </ol>
+      </section>
+
+      <section *ngIf="view === 'checkout'" class="panel checkout">
+        <div>
+          <h2>Aquisição do curso</h2>
+          <p class="demo-note">PIX simulado para demonstração acadêmica. O QR Code e o código abaixo não permitem transferências.</p>
+          <p class="payment-status" [attr.data-status]="current.payment" role="status">{{ paymentLabels[current.payment] }}</p>
+          <div *ngIf="current.payment === 'idle' || current.payment === 'cancelled'">
+            <p *ngIf="current.payment === 'cancelled'">A solicitação foi cancelada. Você pode iniciar outra simulação.</p>
+            <ion-button (click)="changePayment('pending')">Iniciar PIX simulado</ion-button>
+          </div>
+          <ng-container *ngIf="current.payment === 'pending'">
+            <p>Mostre o QR Code em outra tela e leia com a câmera deste aparelho. Se estiver em um só aparelho, copie e cole o código abaixo.</p>
+            <div class="payment-actions">
+              <ion-button *ngIf="!scannerOpen" (click)="error = ''; scannerOpen = true">Ler QR Code com a câmera</ion-button>
+              <ion-button fill="outline" (click)="changePayment('cancelled')">Cancelar simulação</ion-button>
+            </div>
+            <app-qr-camera *ngIf="scannerOpen" (detected)="confirmPix($event)" (closed)="scannerOpen = false" />
+            <form class="pix-form" (submit)="$event.preventDefault(); confirmPix(pastedCode.value)">
+              <label for="pix-confirm">Colar código demonstrativo</label>
+              <input #pastedCode id="pix-confirm" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <ion-button type="submit" fill="outline">Validar código</ion-button>
+            </form>
+          </ng-container>
+          <div *ngIf="current.payment === 'approved'" role="status">
+            <h3>Pagamento simulado aprovado</h3>
+            <p>Seu acesso às aulas já está liberado.</p>
+            <ion-button (click)="go('lessons')">Começar as aulas</ion-button>
+          </div>
+          <ion-button *ngIf="current.payment !== 'approved'" fill="clear" (click)="go('overview')">Voltar à apresentação</ion-button>
+        </div>
+        <div *ngIf="current.payment === 'pending'" class="pix-card">
+          <img src="assets/curso-completo/pix-demo.svg" alt="QR Code com texto demonstrativo" width="152" height="152">
+          <label for="pix-code">Código demonstrativo</label>
+          <input #pixInput id="pix-code" [value]="pixCode" readonly>
+          <ion-button fill="outline" (click)="copyPix(pixInput)">Copiar código</ion-button>
+          <p *ngIf="status" role="status">{{ status }}</p>
+        </div>
+      </section>
+
+      <ng-container *ngIf="current.payment === 'approved' && (view === 'lessons' || view === 'xp')">
+        <nav class="course-nav" aria-label="Área do curso">
+          <button type="button" [class.selected]="view === 'lessons'" [attr.aria-current]="view === 'lessons' ? 'page' : null" (click)="go('lessons')">Aulas e avaliações</button>
+          <button type="button" [class.selected]="view === 'xp'" [attr.aria-current]="view === 'xp' ? 'page' : null" (click)="go('xp')">XP e conquistas</button>
+        </nav>
+        <section class="panel progress-panel" aria-labelledby="course-progress">
+          <div class="between">
+            <h2 id="course-progress">Seu progresso</h2><strong>{{ percent }}%</strong>
+          </div>
+          <ion-progress-bar [value]="percent / 100" aria-label="Progresso nos módulos"></ion-progress-bar>
+          <div class="between">
+            <span>{{ completedCount }} de {{ modules.length }} módulos concluídos</span>
+            <ion-button *ngIf="completedAt" fill="outline" (click)="downloadCertificate()">Baixar certificado</ion-button>
+          </div>
+        </section>
+      </ng-container>
+
+      <div class="learning-layout" *ngIf="view === 'lessons' && current.payment === 'approved'">
+        <aside class="panel module-list" aria-label="Módulos">
+          <h2>Módulos</h2>
+          <button *ngFor="let module of modules; let i = index" type="button"
+            [class.selected]="activeModule === module" [attr.aria-pressed]="activeModule === module"
+            (click)="selectModule(module)">
+            <span class="module-index">{{ i + 1 }}</span>
+            <span><strong>{{ module.title }}</strong><small>{{ moduleDone(module) ? 'Concluído' : current.lessons[module.id] ? 'Avaliação pendente' : 'Aula pendente' }}</small></span>
+            <ion-icon *ngIf="moduleDone(module)" name="checkmark-circle" aria-hidden="true"></ion-icon>
+          </button>
+        </aside>
+
+        <div class="learning-main">
+          <section class="panel video-panel">
+            <div class="between"><span class="module-label">{{ activeModule.title }}</span><span>{{ activeModule.duration }}</span></div>
+            <h2>{{ activeModule.lesson }}</h2>
+            <p>{{ activeModule.description }}</p>
+            <video #lessonVideo controls playsinline preload="metadata" [src]="media + '.mp4'" [poster]="media + '.png'"
+              [attr.aria-label]="activeModule.lesson" (ended)="onVideoEnded(lessonVideo)" (error)="videoError = true">
+              <track kind="captions" [src]="media + '.vtt'" srclang="pt-BR" label="Português">
+              Seu navegador não reproduz este vídeo.
+            </video>
+            <p *ngIf="videoError" class="alert" role="alert">Não foi possível carregar o vídeo. <a [href]="media + '.mp4'" target="_blank" rel="noopener">Abrir o vídeo em outra janela</a>.</p>
+            <div class="between video-actions">
+              <a [href]="media + '.txt'" download>Baixar material da aula</a>
+              <span *ngIf="current.lessons[activeModule.id]" class="completed"><ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon> Aula concluída</span>
+              <span *ngIf="!current.lessons[activeModule.id] && !videoWatched">Termine o vídeo para ganhar 10 XP.</span>
+              <ion-button *ngIf="!current.lessons[activeModule.id] && videoWatched" (click)="completeLesson()">Tentar salvar de novo</ion-button>
+            </div>
+            <p *ngIf="status" role="status">{{ status }}</p>
+          </section>
+
+          <ng-container *ngIf="current.lessons[activeModule.id]">
+            <section class="panel exercises" *ngIf="exercises.length">
+              <h2>Exercícios do módulo</h2>
+              <app-pratica *ngFor="let practice of exercises" [pratica]="practice"
+                [concluida]="!!current.exercises[practice.id]" (aprovada)="completeExercise(practice.id)" />
+            </section>
+
+            <section class="panel assessment">
+              <h2>Avaliação do módulo</h2>
+              <p *ngIf="!assessmentOpen && !latest">Responda às {{ activeModule.questions.length }} questões para concluir o módulo. A aprovação exige 70%.</p>
+              <ion-button *ngIf="!assessmentOpen" (click)="startAssessment()">{{ attempts.length ? 'Refazer avaliação' : 'Iniciar avaliação' }}</ion-button>
+
+              <form *ngIf="assessmentOpen" (submit)="$event.preventDefault(); submitAssessment()">
+                <p>{{ answeredCount }} de {{ activeModule.questions.length }} respondidas</p>
+                <fieldset *ngFor="let question of activeModule.questions; let i = index">
+                  <legend>{{ i + 1 }}. {{ question.pergunta }}</legend>
+                  <label *ngFor="let option of question.opcoes; let j = index">
+                    <input type="radio" [attr.name]="'question-' + i" [checked]="answers[i] === j" (change)="answers[i] = j">
+                    {{ option }}
+                  </label>
+                </fieldset>
+                <ion-button type="submit" [disabled]="!readyToSubmit">Finalizar avaliação</ion-button>
+              </form>
+
+              <ng-container *ngIf="result as grade">
+                <app-assessment-report *ngIf="latest as attempt" [result]="grade" [questions]="activeModule.questions" [answers]="attempt.answers" />
+              </ng-container>
+
+              <div *ngIf="attempts.length">
+                <h3>Histórico de tentativas</h3>
+                <ol class="history-list">
+                  <li *ngFor="let attempt of attempts">
+                    <button type="button" (click)="latest = attempt; assessmentOpen = false" [disabled]="assessmentOpen">
+                      <span>{{ attempt.date | date:'dd/MM/yyyy HH:mm' }}</span><strong>{{ attemptGrade(activeModule, attempt).toFixed(1).replace('.', ',') }}/10</strong>
+                    </button>
+                  </li>
+                </ol>
+              </div>
+            </section>
+          </ng-container>
+          <p *ngIf="!current.lessons[activeModule.id]" class="panel">Conclua a videoaula para liberar os exercícios e a avaliação.</p>
+        </div>
+      </div>
+
+      <div class="xp-layout" *ngIf="view === 'xp' && current.payment === 'approved'">
+        <section class="panel">
+          <div class="between"><h2>Nível {{ level }}</h2><strong>{{ xp }} XP</strong></div>
+          <ion-progress-bar [value]="levelProgress / levelSize" aria-label="Progresso até o próximo nível"></ion-progress-bar>
+          <p>Faltam {{ levelSize - levelProgress }} XP para o nível {{ level + 1 }}.</p>
+          <h3>Desempenho</h3>
+          <p *ngIf="performance !== null; else noGrades">Média das melhores notas por módulo: <strong>{{ performance.toFixed(1).replace('.', ',') }}/10</strong></p>
+          <ng-template #noGrades><p>Faça uma avaliação para ver seu desempenho.</p></ng-template>
+          <h3>Medalhas</h3>
+          <ul *ngIf="badges.length; else noBadges" class="badges">
+            <li *ngFor="let badge of badges"><ion-icon name="medal-outline" aria-hidden="true"></ion-icon>{{ badge }}</li>
+          </ul>
+          <ng-template #noBadges><p>Conclua sua primeira aula para ganhar uma medalha.</p></ng-template>
+        </section>
+        <section class="panel">
+          <h2>Ranking demonstrativo</h2>
+          <p>Os demais nomes são fictícios. Seu XP reflete suas atividades neste dispositivo.</p>
+          <ol class="ranking">
+            <li *ngFor="let student of ranking; let i = index" [class.selected]="student.name === 'Você'"><span>{{ i + 1 }}. {{ student.name }}</span><strong>{{ student.xp }} XP</strong></li>
+          </ol>
+        </section>
+        <section class="panel xp-history">
+          <h2>Histórico de XP</h2>
+          <p *ngIf="!awards.length">Você ainda não ganhou XP neste curso.</p>
+          <ul class="award-list">
+            <li *ngFor="let award of awards">
+              <div><strong>{{ award.label }}</strong><small>{{ award.date | date:'dd/MM/yyyy HH:mm' }}</small></div>
+              <strong>+{{ award.xp }} XP</strong>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </ng-container>
+  </main>
+</ion-content>

@@ -51,6 +51,10 @@ export class SupabaseService {
     });
   }
 
+  enviarRecuperacaoSenha(email: string, redirectTo: string) {
+    return this.supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  }
+
   cadastrar(email: string, senha: string, nome: string) {
     return this.supabase.auth.signUp({
       email,
@@ -75,11 +79,10 @@ export class SupabaseService {
     return this.supabase.auth.getSession();
   }
 
-  atualizarPerfil(nome: string, avatarUrl: string) {
+  atualizarPerfil(nome: string) {
     return this.supabase.auth.updateUser({
       data: {
-        full_name: nome.trim() || null,
-        avatar_url: avatarUrl.trim() || null
+        full_name: nome.trim() || null
       }
     });
   }

@@ -5,7 +5,9 @@ import {
   Validators
 } from '@angular/forms';
 import { Router } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
 
+import { passwordRecoveryPath } from '../password-recovery/recovery-link';
 import { SupabaseService } from '../services/supabase.service';
 
 type AuthMode = 'login' | 'register';
@@ -25,6 +27,9 @@ export class HomePage implements OnInit {
   registerForm!: FormGroup;
   isLoading = false;
   errorMessage = '';
+  successMessage = '';
+  recoveryMessage = '';
+  recoveryPending = false;
 
   constructor(
     private readonly fb: FormBuilder,
@@ -74,6 +79,8 @@ export class HomePage implements OnInit {
     this.mode = mode;
     this.loginStep = 'email';
     this.errorMessage = '';
+    this.successMessage = '';
+    this.recoveryMessage = '';
     this.loginForm.reset();
     this.registerForm.reset();
   }
@@ -88,6 +95,31 @@ export class HomePage implements OnInit {
     }
 
     email?.markAsTouched();
+  }
+
+  async onPasswordRecovery(): Promise<void> {
+    const email = this.loginForm.get('email');
+    if (!email?.valid) {
+      email?.markAsTouched();
+      return;
+    }
+    if (this.recoveryPending) { return; }
+
+    this.recoveryPending = true;
+    this.recoveryMessage = '';
+    try {
+      const origin = Capacitor.isNativePlatform()
+        ? 'https://nexus-aprendizado-em-ti.vercel.app'
+        : window.location.origin;
+      const redirectTo = new URL(`/${passwordRecoveryPath}`, origin).href;
+      const { error } = await this.supabase.enviarRecuperacaoSenha(email.value.trim(), redirectTo);
+      if (error) { throw error; }
+      this.recoveryMessage = 'Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.';
+    } catch {
+      this.recoveryMessage = 'Não foi possível enviar o link. Tente novamente em instantes.';
+    } finally {
+      this.recoveryPending = false;
+    }
   }
 
   async onLoginSubmit(): Promise<void> {
@@ -160,10 +192,12 @@ export class HomePage implements OnInit {
         return;
       }
 
-      this.errorMessage =
+      this.successMessage =
         'Cadastro realizado! Verifique seu e-mail para confirmar a conta.';
       this.mode = 'login';
       this.loginStep = 'email';
+      this.loginForm.reset({ email });
+      this.registerForm.reset();
     } catch {
       this.errorMessage =
         'Não foi possível criar a conta.';

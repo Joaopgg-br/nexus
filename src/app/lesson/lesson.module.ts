@@ -14,8 +14,9 @@ import { LessonPage } from './lesson.page';
     CommonModule,
     FormsModule,
     IonicModule,
-    LessonPageRoutingModule
+    LessonPageRoutingModule,
+    PraticaComponent
   ],
-  declarations: [LessonPage, PraticaComponent]
+  declarations: [LessonPage]
 })
 export class LessonPageModule {}

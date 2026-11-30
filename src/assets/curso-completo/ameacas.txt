@@ -1,0 +1,8 @@
+Como verificar uma mensagem suspeita
+Pratique a verificação de remetentes e aprenda a reportar mensagens suspeitas.
+
+1. Desconfie de mensagens urgentes que pedem códigos, senhas ou dados pessoais.
+2. Confirme a solicitação em um canal oficial que você já conhece.
+3. Reporte a mensagem por um canal confiável e preserve o contexto para análise.
+
+Exercício de revisão: escolha um cenário cotidiano e explique como aplicaria cada uma destas decisões.

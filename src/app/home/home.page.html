@@ -54,6 +54,8 @@
       class="auth-form-container"
       *ngIf="mode === 'login'">
 
+      <p *ngIf="successMessage" role="status">{{ successMessage }}</p>
+
 
       <!-- ========================= -->
       <!-- ETAPA 1 - EMAIL -->
@@ -236,6 +238,13 @@
 
       </div>
 
+      <div class="recovery-actions">
+        <button type="button" class="btn-link" (click)="onPasswordRecovery()" [disabled]="recoveryPending">
+          {{ recoveryPending ? 'Enviando…' : 'Esqueci minha senha' }}
+        </button>
+        <p *ngIf="recoveryMessage" role="status">{{ recoveryMessage }}</p>
+      </div>
+
     </div>
 
 
@@ -396,21 +405,6 @@
       </button>
 
 
-
-      <!-- ========================= -->
-      <!-- VOLTAR PARA LOGIN -->
-      <!-- ========================= -->
-
-      <div class="auth-footer-link">
-
-        <button type="button"
-          (click)="setMode('login')">
-
-          Já possui login?
-
-        </button>
-
-      </div>
 
     </div>
 

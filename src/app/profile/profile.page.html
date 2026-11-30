@@ -13,8 +13,8 @@
     <div class="profile-avatar-top">
       <img
         [src]="fotoPerfil"
-        (error)="usarAvatarPadrao()"
-        alt="Avatar do usuário"
+        (error)="fotoPerfil = fotoPadrao"
+        alt="Foto do perfil"
       />
     </div>
 
@@ -49,22 +49,38 @@
         </small>
       </div>
 
-      <div class="form-group">
-        <label for="profile-avatar">
-          URL do avatar (opcional)
-        </label>
-        <input
-          id="profile-avatar"
-          type="url"
-          [(ngModel)]="avatarUrl"
-          placeholder="https://..."
-          class="profile-input"
-        />
-      </div>
+      <fieldset class="photo-settings">
+        <legend>Foto do perfil</legend>
+        <input #photoFile type="file" accept="image/*" hidden (change)="escolherFoto(photoFile)">
+        <div class="photo-actions">
+          <button type="button" (click)="photoFile.click()" [disabled]="salvando || processandoFoto || cameraAberta">
+            <ion-icon name="image-outline" aria-hidden="true"></ion-icon> Escolher dos arquivos
+          </button>
+          <button type="button" (click)="abrirCamera(cameraPreview)" [disabled]="salvando || processandoFoto || cameraAberta">
+            <ion-icon name="camera-outline" aria-hidden="true"></ion-icon> Tirar foto
+          </button>
+          <button *ngIf="fotoPerfil !== fotoPadrao" type="button" class="default-photo"
+            (click)="usarFotoPadrao()" [disabled]="salvando || processandoFoto || cameraAberta">
+            Usar foto padrão
+          </button>
+        </div>
+        <div class="profile-camera" [hidden]="!cameraAberta">
+          <video #cameraPreview autoplay muted playsinline [hidden]="!cameraPronta" aria-label="Prévia da câmera"></video>
+          <p *ngIf="cameraAberta && !cameraPronta" role="status">Abrindo a câmera…</p>
+          <div class="photo-actions">
+            <button type="button" (click)="tirarFoto(cameraPreview)" [disabled]="!cameraPronta">Capturar foto</button>
+            <button type="button" (click)="fecharCamera()">Fechar câmera</button>
+          </div>
+        </div>
+        <small>A foto fica salva neste dispositivo.</small>
+        <p *ngIf="processandoFoto" class="photo-status" role="status">Carregando imagem…</p>
+        <p *ngIf="fotoPendente !== undefined" class="photo-status" role="status">Prévia pronta. Toque em Salvar perfil para aplicar.</p>
+      </fieldset>
 
       <p
         class="profile-message success"
         *ngIf="mensagem"
+        role="status"
       >
         {{ mensagem }}
       </p>
@@ -72,6 +88,7 @@
       <p
         class="profile-message error"
         *ngIf="mensagemErro"
+        role="alert"
       >
         {{ mensagemErro }}
       </p>
@@ -79,7 +96,7 @@
       <button
         type="button"
         class="save-button"
-        [disabled]="salvando"
+        [disabled]="salvando || processandoFoto || cameraAberta"
         (click)="salvarPerfil()"
       >
         {{
@@ -93,6 +110,7 @@
         type="button"
         class="logout-button"
         (click)="sair()"
+        [disabled]="salvando"
       >
         <ion-icon name="log-out-outline"></ion-icon>
         Sair da conta

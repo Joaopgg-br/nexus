@@ -55,6 +55,10 @@ export class CoursesPage {
     void this.router.navigate(['/dashboard']);
   }
 
+  acessarCursoCompleto(): void {
+    void this.router.navigate(['/curso-completo']);
+  }
+
   abrirAula(aula: Aula): void {
     if (this.carregando || this.mensagemErro || aula.bloqueada) {
       return;

@@ -27,18 +27,22 @@
   </section>
 
   <section class="courses-section" aria-labelledby="courses-title">
-    <div class="section-heading"><h2 id="courses-title">Seu próximo aprendizado</h2><span>{{ cursosFiltrados.length }} curso</span></div>
+    <div class="section-heading">
+      <h2 id="courses-title">Seu próximo aprendizado</h2>
+      <span>{{ cursosFiltrados.length }} {{ cursosFiltrados.length === 1 ? 'curso' : 'cursos' }}</span>
+    </div>
     <div class="courses-scroll">
       <button type="button" class="course-card" *ngFor="let curso of cursosFiltrados" (click)="abrirCurso(curso)">
-        <div class="course-thumbnail" [ngClass]="curso.corThumb">
-          <img [src]="curso.imagem" [alt]="curso.titulo" />
+        <div class="course-thumbnail">
+          <img [src]="curso.imagem" alt="" loading="lazy" />
+          <span *ngIf="!curso.disponivel" class="course-status">Em breve</span>
           <span class="course-duration" *ngIf="curso.duracao"><ion-icon name="time-outline" aria-hidden="true"></ion-icon>{{ curso.duracao }}</span>
         </div>
         <div class="course-card-body">
           <span class="course-category">{{ curso.categoria }}</span>
           <h3 class="course-title">{{ curso.titulo }}</h3>
-          <p>5 capítulos com práticas guiadas</p>
-          <span class="course-cta">Conhecer curso <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon></span>
+          <p>{{ curso.descricao }}</p>
+          <span class="course-cta">{{ curso.disponivel ? 'Conhecer curso' : 'Ver detalhes' }} <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon></span>
         </div>
       </button>
       <p class="empty-state" *ngIf="cursosFiltrados.length === 0" role="status">Nenhum curso encontrado. Tente outro termo.</p>

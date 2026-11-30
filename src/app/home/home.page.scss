@@ -219,44 +219,18 @@ ion-content {
 }
 
 /* =========================
-   LOGIN CARD
+   RECUPERAÇÃO DE SENHA
 ========================= */
 
-.auth-footer-link {
-  margin-top: 25px;
+.recovery-actions {
   text-align: center;
-}
 
-.auth-footer-link::before {
-  content: "OR";
-
-  display: block;
-
-  margin-bottom: 15px;
-
-  font-size: 12px;
-  font-weight: 600;
-
-  color: #999;
-}
-
-.auth-footer-link span {
-  display: inline-block;
-
-  background: white;
-
-  padding: 15px 40px;
-
-  border-radius: 16px;
-
-  font-size: 15px;
-  font-weight: 700;
-
-  color: #111;
-
-  cursor: pointer;
-
-  box-shadow: 0 4px 14px rgba(0,0,0,.08);
+  .btn-link {
+    font-family: var(--ion-font-family);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
 }
 
 /* =========================

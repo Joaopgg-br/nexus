@@ -1,0 +1,8 @@
+Redes separadas e regras claras
+Analise por que serviços administrativos e redes de visitantes têm escopos distintos.
+
+1. Separe redes de visitantes, trabalho e administração conforme suas necessidades.
+2. Permita apenas as conexões exigidas por cada serviço.
+3. Revise regras e registros quando houver mudanças no ambiente.
+
+Exercício de revisão: escolha um cenário cotidiano e explique como aplicaria cada uma destas decisões.

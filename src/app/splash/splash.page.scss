@@ -1,37 +1,53 @@
-.splash { --background: #081225; }
+.splash { --background: #080d16; }
 .splash-stage {
-  position: relative; isolation: isolate; display: flex; flex-direction: column;
-  align-items: center; justify-content: space-between; height: 100%;
-  padding: calc(30px + env(safe-area-inset-top, 0px)) 22px calc(28px + env(safe-area-inset-bottom, 0px));
-  overflow: hidden; color: #fff; text-align: center;
-  background: radial-gradient(ellipse at 15% 10%, #12445b70, transparent 55%), #081225;
-  transition: opacity .3s ease-in, transform .3s ease-in;
-  &.leaving { opacity: 0; transform: scale(1.035); }
+  position: relative; isolation: isolate; display: grid; place-items: center;
+  height: 100%; overflow: hidden; color: #f2f6fc; text-align: center;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(ellipse at 50% 42%, #15324650, transparent 55%), #080d16;
+  transition: opacity .32s ease;
+  &.leaving { opacity: 0; }
 }
-.atmosphere { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.glow { position: absolute; width: min(100vw, 600px); aspect-ratio: 1; border-radius: 50%; animation: drift 8s ease-in-out infinite alternate; }
-.glow-blue { top: -22%; left: -45%; background: radial-gradient(circle, #32d7cf30, transparent 68%); }
-.glow-purple { right: -45%; bottom: -22%; background: radial-gradient(circle, #8365f82b, transparent 68%); animation-delay: -4s; }
-.digital-grid { position: absolute; inset: 0; opacity: .12; background-image: radial-gradient(#8ed9e8 1px, transparent 1px); background-size: 28px 28px; mask-image: radial-gradient(ellipse, #000, transparent 70%); }
-.splash-eyebrow { color: #79c9d4; font-size: 10px; letter-spacing: 2.6px; font-weight: 700; }
-.brand { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-.emblem { position: relative; display: grid; place-items: center; width: clamp(190px, 55vw, 250px); aspect-ratio: 1; margin: 0 auto 26px; animation: reveal .85s cubic-bezier(.16,1,.3,1) both; }
-.orbit { position: absolute; border: 1px solid #5de6d62e; border-radius: 50%; animation: orbit 16s linear infinite;
-  &::after { content: ''; position: absolute; top: 14%; left: 14%; width: 7px; height: 7px; border-radius: 50%; background: #5de6d6; box-shadow: 0 0 14px #5de6d680; }
+.brand { width: 100%; padding-bottom: 44px; }
+.emblem { position: relative; display: grid; place-items: center; width: 240px; height: 220px; margin: 0 auto 14px; }
+.connections { position: absolute; inset: 0; width: 100%; height: 100%; }
+.connection-base { stroke: #344c62; stroke-width: 1; opacity: .5; animation: illuminate .5s 1.4s both; }
+.connection-light { stroke: #64dddb; stroke-width: 1; stroke-dasharray: 1; animation: connect .6s 1.4s both; }
+.point { fill: #64dddb; animation: illuminate .5s 1.5s both; &.last { fill: #8d9dff; animation-delay: 1.65s; } }
+.logo {
+  --intro-offset: 72px; --intro-scale: 1.5;
+  position: relative; width: 112px; height: 112px; overflow: hidden; border-radius: 28px;
+  border: 1px solid #6bbfd332; box-shadow: 0 12px 44px #00000026, 0 0 48px #4dcab208;
+  animation: launch-logo 1.8s cubic-bezier(.22,.75,.25,1) both;
+  svg { display: block; width: 100%; height: 100%; }
 }
-.orbit-outer { inset: 0; border-style: dashed; }
-.orbit-inner { inset: 20px; animation-direction: reverse; animation-duration: 12s; &::after { background: #9c87ff; } }
-.logo-disc { width: 57%; aspect-ratio: 1; border-radius: 32%; overflow: hidden; box-shadow: 0 0 0 10px #ffffff04, 0 20px 60px #0005; animation: breathe 3s ease-in-out infinite; img { display: block; width: 100%; height: 100%; } }
-h1 { margin: 0; font-size: clamp(54px, 14vw, 72px); line-height: 1.1; letter-spacing: -3px; font-weight: 800; animation: reveal .8s .2s both; span { color: #5de6d6; } }
-.tagline { margin: 14px 0 0; font-size: 16px; color: #e3edf8; animation: reveal .8s .35s both; }
-.brand-caption { margin-top: 12px; max-width: 270px; color: #91a6c2; font-size: 12px; line-height: 1.6; animation: reveal .8s .45s both; }
-.loading { width: min(180px, 60vw); p { margin: 16px 0 0; font-size: 11px; color: #91a6c2; } }
-.loading-track { height: 3px; overflow: hidden; border-radius: 4px; background: #ffffff10; span { display: block; height: 100%; width: 45%; background: linear-gradient(90deg, #5de6d6, #9c87ff); border-radius: inherit; animation: loading 1.3s ease-in-out infinite; } }
-@keyframes reveal { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes orbit { to { transform: rotate(360deg); } }
-@keyframes breathe { 50% { transform: translateY(-5px); } }
-@keyframes drift { to { transform: translate(10%, -8%) scale(1.12); } }
-@keyframes loading { from { transform: translateX(-110%); } to { transform: translateX(325%); } }
-@media (max-height: 600px) { .emblem { width: 154px; margin-bottom: 16px; } h1 { font-size: 48px; } .brand-caption { margin-top: 8px; } }
-@media (max-height: 420px) { .splash-eyebrow, .brand-caption { display: none; } .emblem { width: 96px; margin-bottom: 10px; } h1 { font-size: 36px; } .tagline { font-size: 12px; margin-top: 8px; } .loading { margin-top: 12px; } }
-@media (prefers-reduced-motion: reduce) { .splash-stage, .splash-stage * { animation: none; transition: none; } .splash-stage.leaving { transform: none; } .loading-track span { width: 100%; } }
+.mark, .link { stroke: #fff; stroke-width: 82; stroke-linecap: round; stroke-linejoin: round; }
+.link { stroke: url(#nexus-splash-connection); stroke-dasharray: 1; animation: connect .7s .2s both; }
+.nodes { animation: illuminate .3s .3s both; }
+.wordmark { animation: appear .55s 1.5s both;
+  h1 { margin: 0; font-size: clamp(48px, 14vw, 60px); font-weight: 650; line-height: 1.1; letter-spacing: -2.5px; }
+  h1 span { color: #62dfce; }
+  p { margin: 16px 0 0; color: #9aaac0; font-size: 14px; letter-spacing: .1px; }
+}
+.opening {
+  position: absolute; bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+  display: grid; justify-items: center; gap: 16px; color: #93a6bd;
+  font-size: 11px; letter-spacing: .3px; animation: appear .5s 1.8s both;
+}
+.activity { display: flex; align-items: center; gap: 6px;
+  i { width: 4px; height: 4px; background: #64dddb; border-radius: 50%; animation: pulse 1.5s .7s infinite; }
+  i:nth-child(2) { background: #64b8ff; animation-delay: .85s; }
+  i:nth-child(3) { background: #9c87ff; animation-delay: 1s; }
+}
+@keyframes connect { from { stroke-dashoffset: 1; opacity: 0; } to { stroke-dashoffset: 0; opacity: .7; } }
+@keyframes illuminate { from { opacity: 0; } to { opacity: 1; } }
+@keyframes launch-logo {
+  0% { opacity: 0; transform: translateY(var(--intro-offset)) rotate(-45deg) scale(.35); }
+  22% { opacity: 1; transform: translateY(var(--intro-offset)) rotate(0deg) scale(var(--intro-scale)); }
+  68% { opacity: 1; transform: translateY(var(--intro-offset)) rotate(360deg) scale(var(--intro-scale)); }
+  100% { opacity: 1; transform: translateY(0) rotate(360deg) scale(1); }
+}
+@keyframes appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+@media (max-height: 600px) { .emblem { height: 180px; margin-bottom: 8px; } .logo { width: 100px; height: 100px; border-radius: 25px; } .wordmark h1 { font-size: 48px; } .opening { bottom: calc(24px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-height: 420px) { .brand { display: flex; align-items: center; justify-content: center; gap: 16px; padding-bottom: 20px; } .emblem { width: 200px; height: 170px; margin: 0; } .wordmark { text-align: left; } .opening { bottom: 20px; gap: 10px; } }
+@media (max-height: 420px) { .logo { --intro-offset: 0px; --intro-scale: 1.35; } }

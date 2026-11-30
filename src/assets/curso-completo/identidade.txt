@@ -1,0 +1,8 @@
+Senhas, MFA e permissões
+Combine acessos limitados, senhas exclusivas e autenticação multifator.
+
+1. Uma senha longa e exclusiva limita o impacto de um vazamento em outro serviço.
+2. A autenticação multifator adiciona uma verificação. Proteja também os códigos de recuperação.
+3. Dê a cada pessoa só o acesso necessário para realizar seu trabalho.
+
+Exercício de revisão: escolha um cenário cotidiano e explique como aplicaria cada uma destas decisões.

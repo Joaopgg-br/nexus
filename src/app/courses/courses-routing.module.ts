@@ -5,6 +5,10 @@ import { CoursesPage } from './courses.page';
 
 const routes: Routes = [
   {
+    path: 'em-breve/:id',
+    loadComponent: () => import('./coming-soon.page').then(m => m.ComingSoonPage)
+  },
+  {
     path: '',
     component: CoursesPage
   }

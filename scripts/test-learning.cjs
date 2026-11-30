@@ -5,15 +5,27 @@ const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const ts = require('typescript');
+const decodeQr = require('jsqr');
 const cache = new Map();
+const injections = new Map();
+const browserWindow = {};
+const browserDocument = {};
+const browserNavigator = {};
 const decorator = () => () => {};
 class EventEmitter { constructor() { this.events = []; } emit(value) { this.events.push(value); } }
+class BrowserImage {
+  naturalWidth = 640;
+  naturalHeight = 480;
+  set src(value) { this.onload(); }
+}
 function load(file) {
   file = path.resolve(__dirname, '..', file);
   if (cache.has(file)) return cache.get(file);
   const module = { exports: {} };
   const requireMock = name => {
-    if (name === '@angular/core') return { Component: decorator, Injectable: decorator, Input: decorator, Output: decorator, ViewChild: decorator, EventEmitter };
+    if (name === '@angular/core') return { Component: decorator, NgModule: decorator, Injectable: decorator, Input: decorator, Output: decorator, ViewChild: decorator, EventEmitter, inject: token => injections.get(token) };
+    if (name === '@capacitor/core') return { Capacitor: { isNativePlatform: () => false } };
+    if (name === '@angular/forms') return { Validators: { required: () => {}, email: () => {}, minLength: () => () => {} } };
     if (name.startsWith('@angular/') || name === '@ionic/angular' || name === 'rxjs') return {};
     if (name === '@supabase/supabase-js') return { createClient: () => ({}) };
     if (name.includes('environments/environment')) return { environment: {} };
@@ -21,7 +33,7 @@ function load(file) {
     throw new Error('Unexpected dependency: ' + name);
   };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, experimentalDecorators: true } }).outputText;
-  vm.runInNewContext(code, { module, exports: module.exports, require: requireMock, console, setTimeout, clearTimeout });
+  vm.runInNewContext(code, { module, exports: module.exports, require: requireMock, console, setTimeout, clearTimeout, URL, URLSearchParams, window: browserWindow, document: browserDocument, navigator: browserNavigator, Image: BrowserImage });
   cache.set(file, module.exports);
   return module.exports;
 }
@@ -31,9 +43,331 @@ const { Curso } = load('src/app/services/curso.ts');
 const { LessonPage } = load('src/app/lesson/lesson.page.ts');
 const { QuizPage } = load('src/app/quiz/quiz.page.ts');
 const { SupabaseService } = load('src/app/services/supabase.service.ts');
+const { courseModules, demoPixCode } = load('src/app/complete-course/course-catalog.ts');
+const { CourseProgressStore, courseAwards, courseCompletedAt, moduleCompletedAt } = load('src/app/complete-course/course-progress.ts');
+const { gradeAssessment } = load('src/app/services/assessment.ts');
+const { capturePasswordRecovery, takeRecoveryTokens } = load('src/app/password-recovery/recovery-link.ts');
+const { CompleteCoursePage } = load('src/app/complete-course/complete-course.page.ts');
+const { HomePage } = load('src/app/home/home.page.ts');
+const { ProfilePage } = load('src/app/profile/profile.page.ts');
+const { DashboardPage } = load('src/app/dashboard/dashboard.page.ts');
+const { ComingSoonPage } = load('src/app/courses/coming-soon.page.ts');
+const { upcomingCourses } = load('src/app/courses/upcoming-courses.ts');
+const { defaultProfilePhoto, loadProfilePhoto } = load('src/app/profile/profile-photo.ts');
+const { SplashPage, splashDestination } = load('src/app/splash/splash.page.ts');
+const { StartupGuard } = load('src/app/services/startup.guard.ts');
 const router = () => ({ paths: [], async navigate(path) { this.paths.push(path); return true; } });
 const history = indices => indices.map(aula_indice => ({ tipo: 'aula_concluida', curso_id: 1, aula_indice }));
 const answer = pratica => ({ escolhas: [...(pratica.corretas ?? [])], ordem: [...(pratica.corretas ?? [])], associacoes: Object.fromEntries((pratica.itens ?? []).map(item => [item.id, item.resposta])) });
+const memoryStorage = () => {
+  const data = new Map();
+  return { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) };
+};
+const rightAnswers = module => module.questions.map(question => question.respostaCorreta);
+const totalXp = progress => courseAwards(progress).reduce((sum, award) => sum + award.xp, 0);
+
+test('catálogo exibe os seis cursos em breve, conserva a busca e abre os detalhes certos', async () => {
+  const navigation = router();
+  const events = [];
+  const page = new DashboardPage(navigation, { registrarAtividade: async event => events.push(event) }, new Curso());
+  assert.equal(page.cursos.length, 7);
+  assert.equal(page.cursos.filter(course => course.disponivel).length, 1);
+  assert.equal(new Set(page.cursos.map(course => course.id)).size, 7);
+
+  page.termoBusca = 'programacao';
+  assert.equal(page.cursosFiltrados.length, 2);
+  for (const course of upcomingCourses) {
+    const image = fs.readFileSync(path.join(__dirname, '../src', course.imagem));
+    assert.equal(image.readUInt16BE(0), 0xffd8);
+    await page.abrirCurso(course);
+    assert.deepEqual(Array.from(navigation.paths.at(-1)), ['/courses/em-breve', course.id]);
+    const details = new ComingSoonPage({ snapshot: { paramMap: { get: () => String(course.id) } } });
+    assert.equal(details.curso.titulo, course.titulo);
+  }
+  assert.equal(events.length, 0);
+  await page.abrirCurso(page.cursos[0]);
+  assert.deepEqual(Array.from(navigation.paths.at(-1)), ['/courses']);
+  assert.equal(events[0].cursoId, page.cursos[0].id);
+  assert.equal(splashDestination('/courses/em-breve/2', true), '/courses/em-breve/2');
+});
+
+test('perfil abre arquivo e câmera, mostra prévia e salva a foto apenas para a conta atual', async () => {
+  const photo = 'data:image/jpeg;base64,Zm90by10ZXN0ZQ==';
+  const legacy = 'https://example.test/avatar.png';
+  const metadata = { full_name: 'Aluno', avatar_url: legacy };
+  let tracksStopped = 0;
+  let frames = 0;
+  browserWindow.localStorage = memoryStorage();
+  browserDocument.createElement = tag => {
+    assert.equal(tag, 'canvas');
+    return {
+      getContext: () => ({
+        fillRect: () => {},
+        drawImage: (_source, x, y, w, h, dx, dy, dw, dh) => {
+          frames++;
+          assert.deepEqual([x, y, w, h, dx, dy, dw, dh], [80, 0, 480, 480, 0, 0, 320, 320]);
+        }
+      }),
+      toDataURL: type => { assert.equal(type, 'image/jpeg'); return photo; }
+    };
+  };
+  browserNavigator.mediaDevices = {
+    getUserMedia: async request => {
+      assert.equal(request.video.facingMode.ideal, 'user');
+      assert.equal(request.audio, false);
+      return { getTracks: () => [{ stop: () => tracksStopped++ }] };
+    }
+  };
+  const auth = {
+    usuarioAtual: async () => ({ data: { user: { id: 'aluno-teste', user_metadata: metadata } } }),
+    atualizarPerfil: async () => assert.fail('Salvar somente a foto não deve enviar dados ao Supabase')
+  };
+  const page = new ProfilePage({}, auth);
+  await page.ionViewWillEnter();
+  assert.equal(page.fotoPerfil, legacy);
+
+  const file = new File(['fake image'], 'escolhida.png', { type: 'image/png' });
+  const input = { files: [file], value: file.name };
+  await page.escolherFoto(input);
+  assert.equal(input.value, '');
+  assert.equal(page.fotoPerfil, photo);
+  assert.equal(loadProfilePhoto('aluno-teste', metadata), legacy);
+  await page.salvarPerfil();
+  assert.equal(loadProfilePhoto('aluno-teste', metadata), photo);
+  assert.equal(loadProfilePhoto('outra-conta', {}), defaultProfilePhoto);
+
+  const video = { videoWidth: 640, videoHeight: 480, play: async () => {} };
+  await page.abrirCamera(video);
+  assert.equal(page.cameraPronta, true);
+  page.tirarFoto(video);
+  assert.equal(page.cameraAberta, false);
+  assert.equal(video.srcObject, null);
+  assert.equal(tracksStopped, 1);
+  assert.equal(frames, 2);
+
+  page.usarFotoPadrao();
+  await page.salvarPerfil();
+  assert.equal(loadProfilePhoto('aluno-teste', metadata), defaultProfilePhoto);
+});
+
+test('a abertura acontece uma vez e preserva a página solicitada sem atrasar a recuperação', () => {
+  const router = {
+    getCurrentNavigation: () => ({ initialUrl: '/curso-completo?origem=curso' }),
+    serializeUrl: url => url,
+    createUrlTree: (commands, extras) => ({ path: commands[0], next: extras.queryParams.next })
+  };
+  const guard = new StartupGuard(router);
+  const start = guard.canMatch({ path: 'curso-completo' });
+  assert.equal(start.path, '/splash');
+  assert.equal(start.next, '/curso-completo?origem=curso');
+  assert.equal(guard.canMatch({ path: 'splash' }), true);
+  assert.equal(guard.canMatch({ path: 'curso-completo' }), true);
+  const recovery = new StartupGuard(router);
+  assert.equal(recovery.canMatch({ path: 'redefinir-senha' }), true);
+  assert.equal(recovery.canMatch({ path: 'home' }), true);
+  assert.equal(splashDestination(start.next, true), start.next);
+  assert.equal(splashDestination(start.next, false), '/home');
+  assert.equal(splashDestination('//outro-site.example', true), '/dashboard');
+});
+
+test('a splash aparece sozinha e volta para o login sem botão de reprodução', async () => {
+  browserWindow.location = { search: '' };
+  browserWindow.matchMedia = () => ({ matches: true });
+  const template = fs.readFileSync(path.join(__dirname, '../src/app/splash/splash.page.html'), 'utf8');
+  assert.doesNotMatch(template, /Reproduzir animação|previewMode/);
+  assert.match(template, /splash-motion/);
+  const theme = fs.readFileSync(path.join(__dirname, '../src/theme/nexus.scss'), 'utf8');
+  assert.match(theme, /prefers-reduced-motion: reduce\)\s*{\s*#nexus-app :not\(\.splash-motion, \.splash-motion \*\)/);
+
+  let finish;
+  const navigation = new Promise(resolve => { finish = resolve; });
+  const page = new SplashPage({ navigateByUrl: finish }, {
+    sessaoAtual: async () => ({ data: { session: null } })
+  });
+  page.ionViewWillEnter();
+  page.ionViewDidEnter();
+  assert.equal(page.active, true);
+  await new Promise(resolve => setTimeout(resolve, 550));
+  assert.equal(page.leaving, false);
+  assert.equal(await navigation, '/home');
+  page.ionViewDidLeave();
+  assert.equal(page.active, false);
+});
+
+test('PIX simulado bloqueia acesso, preserva pendência e cancelamento e libera só após aprovação', () => {
+  const storage = memoryStorage();
+  const store = new CourseProgressStore(storage, 'first-user');
+  const module = courseModules[0];
+  assert.equal(store.confirmPix(demoPixCode), null);
+  assert.equal(store.completeLesson(module).lessons[module.id], undefined);
+  assert.equal(store.changePayment('pending').payment, 'pending');
+  assert.equal(new CourseProgressStore(storage, 'first-user').load().payment, 'pending');
+  assert.equal(store.changePayment('cancelled').payment, 'cancelled');
+  assert.equal(store.confirmPix(demoPixCode), null);
+  assert.equal(store.changePayment('pending').payment, 'pending');
+  assert.equal(store.confirmPix('outro QR'), null);
+  assert.equal(store.load().payment, 'pending');
+  assert.equal(store.confirmPix(demoPixCode).payment, 'approved');
+  assert.equal(store.changePayment('cancelled').payment, 'approved');
+  assert.equal(new CourseProgressStore(storage, 'another-user').load().payment, 'idle');
+});
+
+test('o QR distribuído é legível e confirma o PIX na mesma operação que o código colado', () => {
+  const svg = fs.readFileSync(path.join(__dirname, '../src/assets/curso-completo/pix-demo.svg'), 'utf8');
+  const [, width, height] = svg.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number);
+  const pixels = new Uint8ClampedArray(width * height * 4).fill(255);
+  for (const [, left, top, side] of svg.matchAll(/M(\d+),(\d+)l(\d+),0/g)) {
+    for (let y = +top; y < +top + +side; y++) {
+      for (let x = +left; x < +left + +side; x++) {
+        const index = 4 * (y * width + x);
+        pixels.fill(0, index, index + 3);
+      }
+    }
+  }
+  const decoded = decodeQr(pixels, width, height, { inversionAttempts: 'dontInvert' });
+  assert.equal(decoded?.data, demoPixCode);
+  const store = new CourseProgressStore(memoryStorage(), 'camera-test');
+  store.changePayment('pending');
+  assert.equal(store.confirmPix(decoded.data).payment, 'approved');
+});
+
+test('cadastro avisa para confirmar o e-mail, login trata senha inválida e recuperação usa a URL certa', async () => {
+  const fakeEmail = 'aluno@example.test';
+  const fakePassword = 'senha-ficticia';
+  const actions = [];
+  let loginError = { message: 'Invalid login credentials' };
+  const page = new HomePage({}, { navigate: async args => actions.push(args[0]) }, {
+    cadastrar: async (email, password, name) => {
+      assert.equal(email, fakeEmail);
+      assert.equal(password, fakePassword);
+      assert.equal(name, 'Aluno');
+      return { data: { session: null } };
+    },
+    login: async () => ({ error: loginError }),
+    enviarRecuperacaoSenha: async (email, redirect) => {
+      assert.equal(email, fakeEmail);
+      actions.push(redirect);
+      return {};
+    }
+  });
+  page.loginForm = {
+    invalid: false,
+    reset: ({ email }) => assert.equal(email, fakeEmail),
+    get: () => ({ valid: true, value: fakeEmail }),
+    getRawValue: () => ({ email: fakeEmail, password: fakePassword })
+  };
+  page.registerForm = {
+    invalid: false,
+    reset: () => {},
+    getRawValue: () => ({ email: fakeEmail, password: fakePassword, name: 'Aluno' })
+  };
+  page.mode = 'register';
+  await page.onRegisterSubmit();
+  assert.equal(page.mode, 'login');
+  assert.match(page.successMessage, /confirma/i);
+  await page.onLoginSubmit();
+  assert.match(page.errorMessage, /incorretos/i);
+  loginError = null;
+  await page.onLoginSubmit();
+  assert.equal(actions[0], '/dashboard');
+  browserWindow.location = { origin: 'http://127.0.0.1:4200' };
+  await page.onPasswordRecovery();
+  assert.equal(actions[1], 'http://127.0.0.1:4200/redefinir-senha');
+  assert.match(page.recoveryMessage, /redefinir a senha/);
+});
+
+test('avaliação corrige apenas respostas completas e conserva notas e XP sem repetir prêmios', () => {
+  const storage = memoryStorage();
+  const store = new CourseProgressStore(storage, 'student');
+  const module = courseModules[0];
+  const answers = rightAnswers(module);
+  const first = answers.map((answer, index) => index === 0 ? answer : (answer + 1) % module.questions[index].opcoes.length);
+  store.changePayment('pending');
+  store.confirmPix(demoPixCode);
+  assert.equal(store.recordAttempt(module, answers), null);
+  assert.equal(gradeAssessment(module.questions, [0, -1, 0]), null);
+  assert.equal(totalXp(store.completeLesson(module)), 10);
+  assert.equal(totalXp(store.completeLesson(module)), 10);
+  const failed = store.recordAttempt(module, first);
+  assert.equal(gradeAssessment(module.questions, failed.attempt.answers).grade, 3.3);
+  assert.equal(moduleCompletedAt(failed.progress, module), undefined);
+  assert.equal(totalXp(failed.progress), 60);
+  const passed = store.recordAttempt(module, answers);
+  assert.ok(moduleCompletedAt(passed.progress, module));
+  assert.equal(totalXp(passed.progress), 150);
+  assert.equal(totalXp(store.recordAttempt(module, answers).progress), 150);
+  assert.equal(new CourseProgressStore(storage, 'student').load().attempts[module.id].length, 3);
+});
+
+test('certificado e 200 XP só são liberados com todos os módulos completos e os vídeos estão no projeto', () => {
+  const store = new CourseProgressStore(memoryStorage(), 'student');
+  store.changePayment('pending');
+  store.confirmPix(demoPixCode);
+  for (const [index, module] of courseModules.entries()) {
+    const media = path.join(__dirname, '../src/assets/curso-completo', module.id);
+    const video = fs.readFileSync(media + '.mp4');
+    assert.equal(video.toString('ascii', 4, 8), 'ftyp');
+    assert.ok(fs.existsSync(media + '.vtt'));
+    assert.ok(fs.existsSync(media + '.txt'));
+    store.completeLesson(module);
+    assert.equal(courseCompletedAt(store.load()), undefined);
+    const { progress } = store.recordAttempt(module, rightAnswers(module));
+    assert.equal(Boolean(courseCompletedAt(progress)), index === courseModules.length - 1);
+  }
+  assert.equal(totalXp(store.load()), 950);
+});
+
+test('link de recuperação é retirado da URL antes do login e consumido uma única vez', () => {
+  const redirects = [];
+  const history = { state: null, replaceState: (...args) => redirects.push(args[2]) };
+  capturePasswordRecovery({ hash: '#type=signup&access_token=regular' }, history);
+  assert.equal(redirects.length, 0);
+  capturePasswordRecovery({ hash: '#type=recovery&access_token=temporary&refresh_token=temporary' }, history);
+  assert.equal(redirects[0], '/redefinir-senha');
+  assert.equal(takeRecoveryTokens().access_token, 'temporary');
+  assert.equal(takeRecoveryTokens(), undefined);
+  capturePasswordRecovery({ hash: '#type=recovery&error_code=otp_expired' }, history);
+  assert.equal(redirects[1], '/redefinir-senha');
+  assert.equal(takeRecoveryTokens(), undefined);
+});
+
+test('a tela libera a aula após a simulação e a avaliação depois de assistir ao vídeo', async () => {
+  browserWindow.localStorage = memoryStorage();
+  injections.set(SupabaseService, { sessaoAtual: async () => ({
+    data: { session: { user: { id: 'player-test', user_metadata: {} } } }
+  }) });
+  const page = new CompleteCoursePage();
+  await page.ionViewWillEnter();
+  assert.equal(page.view, 'overview');
+  page.go('checkout');
+  page.changePayment('pending');
+  assert.equal(page.progress.payment, 'pending');
+  page.confirmPix('QR incorreto');
+  assert.equal(page.view, 'checkout');
+  page.confirmPix(demoPixCode);
+  assert.equal(page.progress.payment, 'approved');
+  assert.equal(page.view, 'lessons');
+  const ranges = end => ({ duration: 30, played: { length: 1, start: () => 0, end: () => end } });
+  page.onVideoEnded(ranges(8));
+  assert.equal(page.xp, 0);
+  page.onVideoEnded(ranges(30));
+  assert.equal(page.xp, 10);
+  page.onVideoEnded(ranges(30));
+  assert.equal(page.xp, 10);
+  page.startAssessment();
+  page.submitAssessment();
+  assert.equal(page.attempts.length, 0);
+  page.answers = rightAnswers(page.activeModule);
+  page.submitAssessment();
+  assert.equal(page.result.grade, 10);
+  assert.equal(page.completedCount, 1);
+  assert.equal(page.xp, 150);
+  const reopened = new CompleteCoursePage();
+  await reopened.ionViewWillEnter();
+  assert.equal(reopened.view, 'lessons');
+  assert.equal(reopened.completedCount, 1);
+  assert.equal(reopened.xp, 150);
+});
 
 test('sete práticas: respostas corretas aprovam; vazias, parciais e ordem invertida não', () => {
   assert.equal(PRATICAS.flat().length, 7);

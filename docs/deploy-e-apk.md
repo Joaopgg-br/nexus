@@ -20,7 +20,7 @@ No Supabase, confira a tabela e as políticas da migração `supabase/migrations
 2. Na Vercel, selecione **Add New → Project** e importe o repositório `Joaopgg-br/nexus`.
 3. Use a raiz do repositório como Root Directory. O `vercel.json` já define `npm run build` e a saída `www`.
 4. Configure Node.js 22 e publique. A Vercel mostrará a URL real ao concluir o deploy.
-5. No Supabase, em **Authentication → URL Configuration**, configure o domínio publicado como Site URL e adicione os redirecionamentos usados no seu fluxo. Se a confirmação de e-mail estiver ativa, teste a abertura do e-mail no navegador.
+5. No Supabase, em **Authentication → URL Configuration**, configure o domínio publicado como Site URL e adicione `https://nexus-aprendizado-em-ti.vercel.app/redefinir-senha` às URLs de redirecionamento. O e-mail **Reset Password** deve usar `{{ .ConfirmationURL }}`. Teste a recuperação com uma conta de teste. No Android, o link abre a tela web de redefinição. Se a confirmação de cadastro estiver ativa, teste também o e-mail de cadastro.
 6. Abra diretamente `/courses` e atualize a página. Sem sessão, o guard deve levar ao login. Com sessão, deve carregar o curso. A regra de rewrite mantém as rotas da SPA funcionando ao atualizar a página.
 
 O deploy não foi executado por este guia. Não há uma URL de produção inventada no código. Atualizações web publicam pela branch configurada na Vercel.

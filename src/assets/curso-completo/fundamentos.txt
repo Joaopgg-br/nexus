@@ -1,0 +1,8 @@
+Os três pilares da proteção
+Identifique impactos sobre confidencialidade, integridade e disponibilidade.
+
+1. Confidencialidade: dados pessoais ficam visíveis apenas a quem precisa deles.
+2. Integridade: notas e cadastros permanecem corretos e mudanças podem ser verificadas.
+3. Disponibilidade: alunos e professores conseguem acessar o portal quando precisam.
+
+Exercício de revisão: escolha um cenário cotidiano e explique como aplicaria cada uma destas decisões.

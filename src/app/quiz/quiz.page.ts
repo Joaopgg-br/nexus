@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { IonContent } from '@ionic/angular';
 import { Curso, PerguntaQuiz } from '../services/curso';
 import { NovaAtividade, SupabaseService } from '../services/supabase.service';
+import { AssessmentResult, gradeAssessment } from '../services/assessment';
 
 @Component({ selector: 'app-quiz', templateUrl: './quiz.page.html', styleUrls: ['./quiz.page.scss'], standalone: false })
 export class QuizPage {
@@ -19,6 +20,8 @@ export class QuizPage {
   erroCarregamento = '';
   salvando = false;
   registroSalvo = false;
+  resultado: AssessmentResult | null = null;
+  tentativas: { data: string; nota: number }[] = [];
   private versao = 0;
 
   constructor(private readonly router: Router, private readonly supabase: SupabaseService, public readonly curso: Curso) {}
@@ -28,11 +31,18 @@ export class QuizPage {
     this.carregando = true;
     this.erroCarregamento = '';
     this.perguntas = [];
+    this.tentativas = [];
     this.refazerQuiz();
     this.curso.restaurarProgresso([]);
     try {
       const historico = await this.supabase.buscarHistorico();
       if (versao !== this.versao) { return; }
+      for (const item of historico) {
+        if (item.tipo !== 'quiz_concluido' || item.curso_id !== this.curso.id ||
+          item.aula_indice != null || item.titulo !== 'Avaliação final concluída') { continue; }
+        const percentual = item.descricao?.match(/(\d+)%\s*\(\d+\/\d+\)\s*$/);
+        if (percentual) { this.tentativas.push({ data: item.criado_em, nota: Number(percentual[1]) / 10 }); }
+      }
       this.curso.restaurarProgresso(historico.filter(item => item.tipo === 'aula_concluida' && item.curso_id === this.curso.id && typeof item.aula_indice === 'number').map(item => item.aula_indice as number));
       if (!this.curso.quizLiberado) { await this.router.navigate(['/courses']); return; }
       this.perguntas = this.curso.perguntasQuiz;
@@ -58,9 +68,11 @@ export class QuizPage {
       this.restaurarSelecao();
       return;
     }
-    if (this.perguntas.length === 0 || this.respostas.length !== this.perguntas.length || this.respostas.some((resposta, i) => resposta < 0 || resposta >= this.perguntas[i].opcoes.length)) { return; }
-    this.acertos = this.perguntas.reduce((total, pergunta, i) => total + Number(this.respostas[i] === pergunta.respostaCorreta), 0);
-    this.nota = Math.round(this.acertos / this.perguntas.length * 100);
+    const resultado = gradeAssessment(this.perguntas, this.respostas);
+    if (!resultado) { return; }
+    this.resultado = resultado;
+    this.acertos = resultado.correct;
+    this.nota = resultado.percent;
     this.quizFinalizado = true;
     void this.content?.scrollToTop(0);
     await this.salvarResultado();
@@ -85,7 +97,11 @@ export class QuizPage {
     try {
       // Um único INSERT evita salvar só metade do resultado da avaliação.
       await this.supabase.registrarAtividades(atividades);
-      if (versao === this.versao) { this.registroSalvo = true; this.curso.finalizarQuiz(this.nota); }
+      if (versao === this.versao) {
+        this.registroSalvo = true;
+        this.curso.finalizarQuiz(this.nota);
+        this.tentativas = [{ data: new Date().toISOString(), nota: this.nota / 10 }, ...this.tentativas];
+      }
     } catch {
       if (versao === this.versao) { this.erroRegistro = 'O resultado foi calculado, mas ainda não foi salvo no histórico.'; }
     } finally {
@@ -99,6 +115,7 @@ export class QuizPage {
     this.respostas = new Array(this.perguntas.length).fill(-1);
     this.acertos = 0;
     this.nota = 0;
+    this.resultado = null;
     this.quizFinalizado = false;
     this.erroRegistro = '';
     this.registroSalvo = false;

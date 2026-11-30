@@ -1,4 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { IonicModule } from '@ionic/angular';
 import { Pratica } from '../../services/praticas';
 
 export type RespostaPratica = { escolhas: string[]; associacoes: Record<string, string>; ordem: string[] };
@@ -17,7 +20,8 @@ export function avaliarPratica(pratica: Pratica, resposta: RespostaPratica): boo
 }
 
 @Component({
-  selector: 'app-pratica', standalone: false,
+  selector: 'app-pratica', standalone: true,
+  imports: [CommonModule, FormsModule, IonicModule],
   templateUrl: './pratica.component.html', styleUrls: ['./pratica.component.scss']
 })
 export class PraticaComponent implements OnChanges {
