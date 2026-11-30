@@ -130,3 +130,16 @@
 .complete-btn:disabled { opacity: .5; }
 .lesson-error { color: #b91c1c; background: #fef2f2; padding: 12px; border-radius: 12px; }
 .practice-progress { color: #4338ca; font-weight: 600; }
+.scenario { margin: 0; padding: 16px; border-radius: 12px; background: #eef2ff; color: #1e1b4b; }
+.lesson-brief ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.lesson-brief li { display: grid; gap: 6px; padding: 14px; border: 1px solid #dbe4f2; border-radius: 12px; color: #334155; }
+.lesson-brief strong, .practice-jump { color: #3730a3; }
+.practice-jump { display: inline-block; padding: 12px 0; font-weight: 700; }
+.lesson-text summary { cursor: pointer; font-weight: 600; }
+.practice-section { scroll-margin-top: 84px; }

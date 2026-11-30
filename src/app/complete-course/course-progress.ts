@@ -1,4 +1,5 @@
 import { gradeAssessment } from '../services/assessment';
+import { MINIGAME_XP, PRATICAS } from '../services/praticas';
 import { CourseModule, courseModules, demoPixCode } from './course-catalog';
 
 export type PaymentStatus = 'idle' | 'pending' | 'approved' | 'cancelled';
@@ -60,7 +61,9 @@ export class CourseProgressStore {
 
   completeExercise(module: CourseModule, id: string, date = new Date().toISOString()): Progress {
     const progress = this.load();
-    if (progress.payment !== 'approved' || progress.exercises[id] || !progress.lessons[module.id]) { return progress; }
+    const index = courseModules.findIndex(item => item.id === module.id);
+    if (progress.payment !== 'approved' || progress.exercises[id] || !progress.lessons[module.id] ||
+      !PRATICAS[index]?.some(game => game.id === id)) { return progress; }
     progress.exercises[id] = date;
     return this.save(progress);
   }
@@ -99,9 +102,13 @@ export function courseCompletedAt(progress: Progress): string | undefined {
 
 export function courseAwards(progress: Progress): Award[] {
   const awards: Award[] = [];
-  for (const module of courseModules) {
+  for (const [index, module] of courseModules.entries()) {
     const lessonDate = progress.lessons[module.id];
     if (lessonDate) { awards.push({ label: module.lesson, xp: 10, date: lessonDate }); }
+    for (const game of PRATICAS[index] ?? []) {
+      const date = progress.exercises[game.id];
+      if (lessonDate && date) { awards.push({ label: `Minijogo · ${game.titulo}`, xp: MINIGAME_XP, date }); }
+    }
 
     const attempts = progress.attempts[module.id] ?? [];
     if (attempts.length) { awards.push({ label: `Avaliação · ${module.title}`, xp: 30, date: attempts[0].date }); }

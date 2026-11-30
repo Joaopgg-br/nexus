@@ -6,6 +6,7 @@ import { IonContent, IonicModule } from '@ionic/angular';
 import { AssessmentReportComponent } from '../components/assessment-report/assessment-report.component';
 import { PraticaComponent } from '../components/pratica/pratica.component';
 import { gradeAssessment } from '../services/assessment';
+import { downloadCourseCertificate } from '../services/course-certificate';
 import { PRATICAS } from '../services/praticas';
 import { SupabaseService } from '../services/supabase.service';
 import { CourseModule, courseModules, demoPixCode } from './course-catalog';
@@ -43,6 +44,8 @@ export class CompleteCoursePage {
   videoWatched = false;
   videoError = false;
   assessmentOpen = false;
+  exerciseErrors: Record<string, string> = {};
+  downloadingCertificate = false;
   answers: number[] = [];
   latest?: Attempt;
 
@@ -139,6 +142,7 @@ export class CompleteCoursePage {
     this.videoWatched = false;
     this.videoError = false;
     this.assessmentOpen = false;
+    this.exerciseErrors = {};
     this.latest = undefined;
     this.answers = [];
   }
@@ -211,9 +215,9 @@ export class CompleteCoursePage {
     if (!this.store) { return; }
     try {
       this.progress = this.store.completeExercise(this.activeModule, id);
-      this.error = '';
+      this.exerciseErrors[id] = this.progress.exercises[id] ? '' : 'Não foi possível salvar este minijogo.';
     } catch {
-      this.error = 'Não foi possível salvar a prática neste dispositivo.';
+      this.exerciseErrors[id] = 'Não foi possível salvar este minijogo neste dispositivo.';
     }
   }
 
@@ -241,30 +245,17 @@ export class CompleteCoursePage {
     }
   }
 
-  downloadCertificate(): void {
+  async downloadCertificate(): Promise<void> {
     const completed = this.completedAt;
-    if (!completed) { return; }
-    const xmlName = this.student.replace(/[<>&"']/g, symbol => ({
-      '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;'
-    }[symbol] ?? symbol));
-    const date = new Date(completed).toLocaleDateString('pt-BR');
-    const size = Math.min(53, 1300 / Math.max(this.student.length, 1));
-    const certificate = `<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="760" viewBox="0 0 1100 760">
-      <rect width="1100" height="760" fill="#0b1d39"/><rect x="35" y="35" width="1030" height="690" rx="15" fill="#f5faff" stroke="#52bafa" stroke-width="4"/>
-      <g text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" fill="#142b4b">
-        <text x="550" y="136" font-size="30" font-weight="700">NEXUS</text>
-        <text x="550" y="240" font-size="47" font-weight="700">Certificado de conclusão</text>
-        <text x="550" y="307" font-size="22">Projeto acadêmico · Cibersegurança</text>
-        <text x="550" y="400" font-size="${size}" font-weight="700">${xmlName}</text>
-        <text x="550" y="483" font-size="23">Concluiu os cinco módulos do curso completo de Cibersegurança.</text>
-        <text x="550" y="549" font-size="21">${date}</text>
-        <text x="550" y="636" font-size="17">Emitido pelo Nexus para fins acadêmicos</text>
-      </g></svg>`;
-    const url = URL.createObjectURL(new Blob([certificate], { type: 'image/svg+xml' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'certificado-nexus.svg';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (!completed || this.downloadingCertificate) { return; }
+    this.downloadingCertificate = true;
+    this.error = '';
+    try {
+      await downloadCourseCertificate(this.student, 'Cibersegurança — Curso completo', completed);
+    } catch {
+      this.error = 'Não foi possível baixar o certificado. Tente novamente.';
+    } finally {
+      this.downloadingCertificate = false;
+    }
   }
 }

@@ -9,9 +9,21 @@
     <ng-container *ngIf="aula && !carregando">
       <p class="lesson-chapter">{{ aula.capitulo }} • {{ aula.duracao }}</p>
       <h1 class="lesson-title">{{ aula.titulo }}</h1>
-      <div class="lesson-text"><p>{{ aula.textoConteudo }}</p></div>
-      <p class="practice-progress" role="status">{{ concluidas.size }} de {{ praticas.length }} práticas salvas</p>
-      <app-pratica *ngFor="let pratica of praticas" [pratica]="pratica" [concluida]="concluidas.has(pratica.id)" [salvando]="salvandoPraticas.has(pratica.id)" [erro]="errosPraticas[pratica.id] || ''" (aprovada)="salvarPratica(pratica)"></app-pratica>
+      <section class="lesson-brief" *ngIf="resumo as brief" aria-label="Resumo da aula">
+        <p class="scenario">{{ brief.scenario }}</p>
+        <ul>
+          <li *ngFor="let point of brief.points"><strong>{{ point[0] }}</strong><span>{{ point[1] }}</span></li>
+        </ul>
+      </section>
+      <a class="practice-jump" href="#praticas" (click)="$event.preventDefault(); praticasSection.focus({preventScroll: true}); praticasSection.scrollIntoView({block: 'start'})">Jogar desafios ↓</a>
+      <details class="lesson-text" [open]="!resumo" [attr.name]="'aula-' + aulaIndex">
+        <summary>Leitura complementar</summary>
+        <p>{{ aula.textoConteudo }}</p>
+      </details>
+      <section #praticasSection id="praticas" class="practice-section" aria-label="Práticas da aula" tabindex="-1">
+        <p class="practice-progress" role="status">{{ concluidas.size }} de {{ praticas.length }} minijogos · {{ xpDaAula }} XP ganhos nesta aula</p>
+        <app-pratica *ngFor="let pratica of praticas" [pratica]="pratica" [concluida]="concluidas.has(pratica.id)" [salvando]="salvandoPraticas.has(pratica.id)" [erro]="errosPraticas[pratica.id] || ''" (aprovada)="salvarPratica(pratica)"></app-pratica>
+      </section>
       <div class="lesson-nav">
         <button type="button" class="nav-btn secondary" [disabled]="!temAulaAnterior() || salvando" (click)="aulaAnterior()"><ion-icon name="chevron-back-outline" aria-hidden="true"></ion-icon>Anterior</button>
         <button type="button" class="nav-btn secondary" [disabled]="!temProximaAula() || salvando" (click)="proximaAula()">Próxima<ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon></button>

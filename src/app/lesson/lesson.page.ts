@@ -3,7 +3,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { IonContent } from '@ionic/angular';
 import { Aula, Curso } from '../services/curso';
-import { Pratica } from '../services/praticas';
+import { MINIGAME_XP, Pratica } from '../services/praticas';
+import { lessonBriefs } from '../services/lesson-briefs';
 import { SupabaseService } from '../services/supabase.service';
 
 @Component({ selector: 'app-lesson', templateUrl: './lesson.page.html', styleUrls: ['./lesson.page.scss'], standalone: false })
@@ -21,6 +22,8 @@ export class LessonPage implements OnInit, OnDestroy {
   private ativa = false;
   private versao = 0;
   private subscription?: Subscription;
+  get resumo() { return lessonBriefs[this.aulaIndex]; }
+  get xpDaAula(): number { return this.concluidas.size * MINIGAME_XP; }
 
   constructor(private readonly router: Router, private readonly route: ActivatedRoute,
     private readonly supabase: SupabaseService, public readonly curso: Curso) {}

@@ -46,6 +46,7 @@ const { SupabaseService } = load('src/app/services/supabase.service.ts');
 const { courseModules, demoPixCode } = load('src/app/complete-course/course-catalog.ts');
 const { CourseProgressStore, courseAwards, courseCompletedAt, moduleCompletedAt } = load('src/app/complete-course/course-progress.ts');
 const { gradeAssessment } = load('src/app/services/assessment.ts');
+const { courseCertificateDate } = load('src/app/services/course-certificate.ts');
 const { capturePasswordRecovery, takeRecoveryTokens } = load('src/app/password-recovery/recovery-link.ts');
 const { CompleteCoursePage } = load('src/app/complete-course/complete-course.page.ts');
 const { HomePage } = load('src/app/home/home.page.ts');
@@ -65,6 +66,33 @@ const memoryStorage = () => {
 };
 const rightAnswers = module => module.questions.map(question => question.respostaCorreta);
 const totalXp = progress => courseAwards(progress).reduce((sum, award) => sum + award.xp, 0);
+
+test('minijogo premia uma única vez e rejeita jogos de outro módulo', () => {
+  const storage = memoryStorage();
+  const store = new CourseProgressStore(storage, 'minijogos');
+  store.changePayment('pending');
+  store.confirmPix(demoPixCode);
+  const [module] = courseModules;
+  const game = PRATICAS[0][0];
+  assert.equal(totalXp(store.completeExercise(module, game.id)), 0);
+  store.completeLesson(module);
+  assert.equal(totalXp(store.completeExercise(module, PRATICAS[1][0].id)), 10);
+  assert.equal(totalXp(store.completeExercise(module, game.id)), 35);
+  assert.equal(totalXp(store.completeExercise(module, game.id)), 35);
+  assert.equal(totalXp(new CourseProgressStore(storage, 'minijogos').load()), 35);
+});
+
+test('certificado da introdução usa a primeira conclusão válida do curso', () => {
+  const firstCompletion = '2026-11-21T12:00:00.000Z';
+  const completion = (criado_em, curso_id = 1) => ({ tipo: 'curso_concluido', curso_id, criado_em });
+  assert.equal(courseCertificateDate(history([0, 1, 2, 3, 4]), 1), undefined);
+  assert.equal(courseCertificateDate([
+    completion('2026-11-30T12:00:00.000Z'),
+    completion('2026-11-20T12:00:00.000Z', 2),
+    completion('data inválida'),
+    completion(firstCompletion)
+  ], 1), firstCompletion);
+});
 
 test('catálogo exibe os seis cursos em breve, conserva a busca e abre os detalhes certos', async () => {
   const navigation = router();

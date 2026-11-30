@@ -274,6 +274,7 @@
 
     <p role="status" *ngIf="salvando">Salvando resultado...</p>
     <p role="status" *ngIf="registroSalvo">Resultado salvo no seu histórico.</p>
+    <ion-button *ngIf="registroSalvo && nota >= 70" fill="outline" routerLink="/dashboard">Ver certificado em Minha trilha</ion-button>
     <div *ngIf="erroRegistro" role="alert"><p class="history-error">{{ erroRegistro }}</p><ion-button (click)="salvarResultado()" [disabled]="salvando">Tentar salvar novamente</ion-button></div>
     <app-assessment-report *ngIf="resultado as relatorio" [result]="relatorio" [questions]="perguntas" [answers]="respostas" />
     <section class="answer-review" *ngIf="tentativas.length">

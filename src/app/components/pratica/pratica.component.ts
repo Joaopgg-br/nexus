@@ -1,8 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { IonicModule } from '@ionic/angular';
-import { Pratica } from '../../services/praticas';
+import { MINIGAME_XP, Pratica } from '../../services/praticas';
 
 export type RespostaPratica = { escolhas: string[]; associacoes: Record<string, string>; ordem: string[] };
 
@@ -21,7 +20,7 @@ export function avaliarPratica(pratica: Pratica, resposta: RespostaPratica): boo
 
 @Component({
   selector: 'app-pratica', standalone: true,
-  imports: [CommonModule, FormsModule, IonicModule],
+  imports: [CommonModule, IonicModule],
   templateUrl: './pratica.component.html', styleUrls: ['./pratica.component.scss']
 })
 export class PraticaComponent implements OnChanges {
@@ -30,6 +29,8 @@ export class PraticaComponent implements OnChanges {
   @Input() salvando = false;
   @Input() erro = '';
   @Output() aprovada = new EventEmitter<void>();
+  readonly xp = MINIGAME_XP;
+  readonly modos = { multipla: 'Escolha segura', associacao: 'Combine as pistas', ordem: 'Organize a resposta' };
   resposta: RespostaPratica = { escolhas: [], associacoes: {}, ordem: [] };
   verificada = false;
   correta = false;

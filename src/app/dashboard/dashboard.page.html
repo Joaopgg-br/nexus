@@ -9,14 +9,37 @@
     </button>
   </header>
 
-  <section class="learning-hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <span class="hero-label">CONECTE SEU PRÓXIMO PASSO</span>
-      <h2 id="hero-title">Seu futuro em TI<br />começa com você.</h2>
-      <p>Conhecimento na prática, no seu ritmo.</p>
-      <button type="button" (click)="abrirCurso(cursos[0])">Explorar curso <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon></button>
+  <section class="journey" aria-labelledby="journey-title">
+    <img class="journey-art" [src]="curso.imagem" alt="">
+    <div class="journey-intro">
+      <p class="journey-label">Minha trilha</p>
+      <h2 id="journey-title">{{ curso.nome }}</h2>
+      <p class="journey-next" *ngIf="aulasConcluidas !== null && !certificadoEm">
+        {{ proximaAula !== undefined ? 'Próximo capítulo · ' + curso.aulas[proximaAula].titulo : 'Avaliação final liberada' }}
+      </p>
+      <button type="button" class="journey-start" (click)="retomarTrilha()">
+        {{ certificadoEm ? 'Rever curso' : aulasConcluidas === curso.aulas.length ? 'Fazer avaliação final' : aulasConcluidas ? 'Continuar trilha' : 'Começar trilha' }}
+        <ion-icon name="arrow-forward-outline" aria-hidden="true"></ion-icon>
+      </button>
     </div>
-    <img class="hero-mark" src="assets/brand/nexus-mark.svg" alt="" aria-hidden="true" width="120" height="120" />
+    <div class="journey-progress" *ngIf="aulasConcluidas !== null">
+      <div class="journey-stats">
+        <div><strong>{{ aulasConcluidas }}<span> / {{ curso.aulas.length }}</span></strong><small>Capítulos concluídos</small></div>
+        <div><strong>{{ xpMinijogos }} <span>XP</span></strong><small>Em minijogos</small></div>
+      </div>
+      <div class="journey-steps" aria-hidden="true">
+        <span *ngFor="let aula of curso.aulas; let i = index" [class.is-done]="i < aulasConcluidas"></span>
+      </div>
+      <button *ngIf="certificadoEm; else pendente" type="button" class="journey-certificate"
+        [disabled]="baixandoCertificado" (click)="baixarCertificado()">
+        <ion-icon name="ribbon-outline" aria-hidden="true"></ion-icon>
+        {{ baixandoCertificado ? 'Gerando certificado…' : 'Baixar certificado PDF' }}
+      </button>
+      <ng-template #pendente>
+        <p class="journey-certificate"><ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon> Certificado após aprovação</p>
+      </ng-template>
+    </div>
+    <p class="journey-message" *ngIf="erroTrilha" role="status">{{ erroTrilha }}</p>
   </section>
 
   <section class="search-section" aria-label="Pesquisa de cursos">

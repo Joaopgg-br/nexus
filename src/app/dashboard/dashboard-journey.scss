@@ -1,0 +1,116 @@
+.journey {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  gap: clamp(18px, 4vw, 48px);
+  padding: clamp(20px, 4vw, 46px);
+  box-sizing: border-box;
+  max-width: 880px;
+  margin: 0 auto 26px;
+  overflow: hidden;
+  border-radius: 26px;
+  color: #f6f9ff;
+  background: radial-gradient(ellipse at 90% 0%, #184760, transparent 70%), #101e35;
+  box-shadow: 0 14px 32px #152f4f24;
+}
+
+.journey-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 70%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .23;
+  mask-image: linear-gradient(90deg, transparent, black 84%);
+}
+
+.journey-intro h2 {
+  max-width: 17ch;
+  margin: 5px 0 0;
+  font-size: clamp(27px, 4.6vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -.035em;
+  font-weight: 780;
+}
+
+.journey-label,
+.journey-next {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.journey-label { color: #70e7d9; font-weight: 700; }
+.journey-next { margin-top: 12px; color: #cbdaf0; }
+
+.journey-start {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #70e7d9;
+  color: #10253e;
+  font-size: 14px;
+  font-weight: 750;
+  ion-icon { font-size: 18px; }
+}
+
+.journey-progress {
+  min-width: 0;
+  padding: clamp(14px, 2.5vw, 22px);
+  border: 1px solid #bad6f035;
+  border-radius: 18px;
+  background: #122440db;
+}
+
+.journey-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  > div + div { padding-inline-start: 12px; border-inline-start: 1px solid #bad6f035; }
+  strong { display: block; font-size: clamp(21px, 4vw, 29px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  strong span { font-size: .57em; color: #8ee9df; }
+  small { display: block; margin-top: 5px; color: #cbdaf0; font-size: 12px; }
+}
+
+.journey-steps {
+  display: flex;
+  gap: 5px;
+  margin: 14px 0 10px;
+  span { flex: 1; height: 6px; border-radius: 6px; background: #516680; }
+  .is-done { background: #70e7d9; }
+}
+
+.journey-certificate {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #cbdaf0;
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  ion-icon { flex: none; font-size: 16px; }
+}
+
+button.journey-certificate {
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  color: #8ee9df;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  &:disabled { opacity: .65; }
+}
+
+.journey button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.journey-message { grid-column: 1 / -1; margin: 0; color: #ffd1ac; font-size: 13px; }
+
+@media (min-width: 768px) {
+  .journey { grid-template-columns: minmax(0, 1fr) minmax(270px, 38%); }
+}

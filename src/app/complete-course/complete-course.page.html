@@ -77,8 +77,9 @@
           <ion-progress-bar [value]="percent / 100" aria-label="Progresso nos módulos"></ion-progress-bar>
           <div class="between">
             <span>{{ completedCount }} de {{ modules.length }} módulos concluídos</span>
-            <ion-button *ngIf="completedAt" fill="outline" (click)="downloadCertificate()">Baixar certificado</ion-button>
+            <ion-button *ngIf="completedAt" fill="outline" [disabled]="downloadingCertificate" (click)="downloadCertificate()">Baixar certificado PDF</ion-button>
           </div>
+          <p *ngIf="!completedAt">Certificado após concluir as aulas e obter pelo menos 70% em cada avaliação.</p>
         </section>
       </ng-container>
 
@@ -112,13 +113,17 @@
               <ion-button *ngIf="!current.lessons[activeModule.id] && videoWatched" (click)="completeLesson()">Tentar salvar de novo</ion-button>
             </div>
             <p *ngIf="status" role="status">{{ status }}</p>
+            <details>
+              <summary>Revisar em três pontos</summary>
+              <ul><li *ngFor="let point of activeModule.captions">{{ point }}</li></ul>
+            </details>
           </section>
 
           <ng-container *ngIf="current.lessons[activeModule.id]">
             <section class="panel exercises" *ngIf="exercises.length">
-              <h2>Exercícios do módulo</h2>
+              <h2>Minijogos do módulo</h2>
               <app-pratica *ngFor="let practice of exercises" [pratica]="practice"
-                [concluida]="!!current.exercises[practice.id]" (aprovada)="completeExercise(practice.id)" />
+                [concluida]="!!current.exercises[practice.id]" [erro]="exerciseErrors[practice.id] || ''" (aprovada)="completeExercise(practice.id)" />
             </section>
 
             <section class="panel assessment">

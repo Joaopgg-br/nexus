@@ -1,3 +1,5 @@
+export const MINIGAME_XP = 25;
+
 export interface OpcaoPratica { id: string; texto: string; }
 export interface ItemPratica { id: string; texto: string; resposta: string; explicacao: string; }
 export interface Pratica {

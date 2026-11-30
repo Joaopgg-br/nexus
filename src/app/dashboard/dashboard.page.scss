@@ -3,13 +3,6 @@
 .greeting-text { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; color: #63738c; margin: 0 0 6px; }
 .greeting-name { font-size: 30px; font-weight: 800; letter-spacing: -1px; color: #101e35; margin: 0; span { color: #087e85; } }
 .avatar { width: 48px; height: 48px; border-radius: 17px; padding: 3px; border: 1px solid #dce4ef; background: white; flex-shrink: 0; img { width: 100%; height: 100%; border-radius: 13px; object-fit: cover; } }
-.learning-hero { display: flex; align-items: center; position: relative; isolation: isolate; overflow: hidden; border-radius: 26px; margin-bottom: 28px; padding: 28px 24px; min-height: 230px; color: #fff; background: radial-gradient(ellipse at 100% 0, #227d923d, transparent 65%), #101e35; box-shadow: 0 14px 32px #152f4f1f; }
-.hero-copy { position: relative; z-index: 1; max-width: 85%; }
-.hero-label { color: #5de6d6; font-size: 9px; letter-spacing: 1.3px; font-weight: 700; }
-.hero-copy h2 { font-size: clamp(23px, 5vw, 32px); line-height: 1.2; letter-spacing: -.7px; margin: 14px 0 10px; font-weight: 750; }
-.hero-copy p { color: #b9c8dd; font-size: 12px; margin: 0 0 22px; }
-.hero-copy button { display: inline-flex; align-items: center; gap: 14px; min-height: 44px; border-radius: 14px; padding: 12px 16px; background: #5de6d6; color: #10253e; font-size: 12px; font-weight: 750; }
-.hero-mark { position: absolute; right: -22px; top: 58px; width: 130px; height: 130px; border-radius: 36px; opacity: .2; transform: rotate(-14deg); }
 .search-section { margin-bottom: 26px; }
 .search-bar { display: flex; align-items: center; gap: 12px; background: white; border: 1px solid #dce4ef; border-radius: 16px; min-height: 54px; padding: 10px 16px; &:focus-within { border-color: #087e85; box-shadow: 0 0 0 3px #087e8510; } }
 .search-icon { font-size: 21px; color: #63738c; }
@@ -26,4 +19,3 @@
 .course-cta { display: flex; justify-content: space-between; color: #25478f; font-size: 12px; font-weight: 700; }
 .dashboard-note { display: flex; justify-content: center; align-items: center; gap: 8px; margin: 24px 0; color: #63738c; font-size: 11px; }
 .empty-state { color: #63738c; padding: 22px 0; line-height: 1.6; }
-@media (min-width: 768px) { .hero-mark { right: 50px; width: 180px; height: 180px; opacity: .65; top: 26px; } .hero-copy { max-width: 65%; } }
