@@ -261,7 +261,8 @@ test('o QR distribuído é legível e confirma o PIX na mesma operação que o c
 
 test('cadastro avisa para confirmar o e-mail, login trata senha inválida e recuperação usa a URL certa', async () => {
   const fakeEmail = 'aluno@example.test';
-  const fakePassword = 'senha-ficticia';
+  const fakePassword = 'senha-ficticia-7';
+  let secondConfirmation = 'senha-diferente-7';
   const actions = [];
   let loginError = { message: 'Invalid login credentials' };
   const page = new HomePage({}, { navigate: async args => actions.push(args[0]) }, {
@@ -287,9 +288,20 @@ test('cadastro avisa para confirmar o e-mail, login trata senha inválida e recu
   page.registerForm = {
     invalid: false,
     reset: () => {},
-    getRawValue: () => ({ email: fakeEmail, password: fakePassword, name: 'Aluno' })
+    getRawValue: () => ({
+      email: fakeEmail,
+      password: fakePassword,
+      confirmation: fakePassword,
+      secondConfirmation,
+      acceptedTerms: true,
+      name: 'Aluno'
+    })
   };
   page.mode = 'register';
+  await page.onRegisterSubmit();
+  assert.equal(page.mode, 'register');
+  assert.match(page.errorMessage, /confirmações/);
+  secondConfirmation = fakePassword;
   await page.onRegisterSubmit();
   assert.equal(page.mode, 'login');
   assert.match(page.successMessage, /confirma/i);

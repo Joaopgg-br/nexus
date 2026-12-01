@@ -6,6 +6,7 @@ import { IonicModule } from '@ionic/angular';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
 import { environment } from '../../environments/environment';
+import { minimumPasswordLength, passwordInstructions, passwordPattern } from '../services/password-policy';
 import { takeRecoveryTokens } from './recovery-link';
 
 @Component({
@@ -16,9 +17,11 @@ import { takeRecoveryTokens } from './recovery-link';
   styleUrls: ['./password-recovery.page.scss']
 })
 export class PasswordRecoveryPage implements OnInit {
+  readonly passwordInstructions = passwordInstructions;
   readonly form = inject(FormBuilder).nonNullable.group({
-    password: ['', [Validators.required, Validators.minLength(6)]],
-    confirmation: ['', Validators.required]
+    password: ['', [Validators.required, Validators.minLength(minimumPasswordLength), Validators.pattern(passwordPattern)]],
+    confirmation: ['', Validators.required],
+    secondConfirmation: ['', Validators.required]
   });
 
   state: 'checking' | 'invalid' | 'ready' | 'complete' = 'checking';
@@ -61,13 +64,13 @@ export class PasswordRecoveryPage implements OnInit {
     this.errorMessage = '';
     this.form.markAllAsTouched();
     if (this.form.invalid) {
-      this.errorMessage = 'Informe e confirme uma senha com pelo menos 6 caracteres.';
+      this.errorMessage = 'Preencha os três campos e siga os requisitos da nova senha.';
       return;
     }
 
-    const { password, confirmation } = this.form.getRawValue();
-    if (password !== confirmation) {
-      this.errorMessage = 'As senhas precisam ser iguais.';
+    const { password, confirmation, secondConfirmation } = this.form.getRawValue();
+    if (password !== confirmation || password !== secondConfirmation) {
+      this.errorMessage = 'As duas confirmações precisam ser iguais à senha.';
       return;
     }
 

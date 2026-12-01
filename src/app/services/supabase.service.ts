@@ -61,7 +61,8 @@ export class SupabaseService {
       password: senha,
       options: {
         data: {
-          full_name: nome.trim()
+          full_name: nome.trim(),
+          terms_version: '2026-12-01'
         }
       }
     });

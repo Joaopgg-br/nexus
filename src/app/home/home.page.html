@@ -1,6 +1,6 @@
 <ion-content class="auth-content" [fullscreen]="true">
 
-  <div class="auth-wrapper">
+  <div class="auth-wrapper" [class.registration-view]="mode === 'register'">
 
     <!-- ========================= -->
     <!-- HEADER -->
@@ -254,7 +254,7 @@
     <!-- ================================================= -->
 
     <div
-      class="auth-form-container"
+      class="auth-form-container registration-form"
       *ngIf="mode === 'register'"
       [formGroup]="registerForm">
 
@@ -349,17 +349,40 @@
         </span>
 
 
-        <span
-          class="error-msg"
-          *ngIf="hasError(registerForm, 'password', 'minlength')">
-
-          Mínimo 6 caracteres
-
-        </span>
-
+        <p class="password-hint" [class.error-msg]="hasError(registerForm, 'password', 'minlength') ||
+            hasError(registerForm, 'password', 'pattern')">{{ passwordInstructions }}</p>
       </div>
 
+      <div class="form-group">
+        <label>Confirmar senha</label>
+        <ion-input aria-label="Confirmar senha" placeholder="Repita sua senha" type="password"
+          autocomplete="new-password" formControlName="confirmation" class="auth-input">
+        </ion-input>
+        <span class="error-msg" *ngIf="hasError(registerForm, 'confirmation', 'required')">
+          Confirme a senha.
+        </span>
+      </div>
 
+      <div class="form-group">
+        <label>Confirmar senha novamente</label>
+        <ion-input aria-label="Confirmar senha novamente" placeholder="Digite a senha mais uma vez" type="password"
+          autocomplete="new-password" formControlName="secondConfirmation" class="auth-input">
+        </ion-input>
+        <span class="error-msg" *ngIf="hasError(registerForm, 'secondConfirmation', 'required')">
+          Confirme a senha novamente.
+        </span>
+      </div>
+
+      <div class="terms-panel">
+        <label class="terms-choice">
+          <input type="checkbox" formControlName="acceptedTerms" aria-describedby="terms-link">
+          <span>Li e aceito os termos de uso.</span>
+        </label>
+        <a id="terms-link" href="assets/termos-de-uso.html" target="_blank" rel="noopener">Ler termos e condições</a>
+        <span class="error-msg" *ngIf="hasError(registerForm, 'acceptedTerms', 'required')">
+          Aceite os termos para criar a conta.
+        </span>
+      </div>
 
       <!-- ========================= -->
       <!-- ERRO / MENSAGEM SUPABASE -->
@@ -367,6 +390,7 @@
 
       <div
         class="supabase-error"
+        role="alert"
         *ngIf="errorMessage">
 
         {{ errorMessage }}

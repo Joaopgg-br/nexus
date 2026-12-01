@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core';
 
 import { passwordRecoveryPath } from '../password-recovery/recovery-link';
 import { SupabaseService } from '../services/supabase.service';
+import { minimumPasswordLength, passwordInstructions, passwordPattern } from '../services/password-policy';
 
 type AuthMode = 'login' | 'register';
 type LoginStep = 'email' | 'password';
@@ -30,6 +31,7 @@ export class HomePage implements OnInit {
   successMessage = '';
   recoveryMessage = '';
   recoveryPending = false;
+  readonly passwordInstructions = passwordInstructions;
 
   constructor(
     private readonly fb: FormBuilder,
@@ -70,8 +72,11 @@ export class HomePage implements OnInit {
       ],
       password: [
         '',
-        [Validators.required, Validators.minLength(6)]
-      ]
+        [Validators.required, Validators.minLength(minimumPasswordLength), Validators.pattern(passwordPattern)]
+      ],
+      confirmation: ['', Validators.required],
+      secondConfirmation: ['', Validators.required],
+      acceptedTerms: [false, Validators.requiredTrue]
     });
   }
 
@@ -159,16 +164,21 @@ export class HomePage implements OnInit {
   }
 
   async onRegisterSubmit(): Promise<void> {
+    if (this.isLoading) { return; }
+    this.errorMessage = '';
     if (this.registerForm.invalid) {
       this.registerForm.markAllAsTouched();
       return;
     }
 
-    this.isLoading = true;
-    this.errorMessage = '';
-
-    const { name, email, password } =
+    const { name, email, password, confirmation, secondConfirmation } =
       this.registerForm.getRawValue();
+    if (password !== confirmation || password !== secondConfirmation) {
+      this.errorMessage = 'As duas confirmações precisam ser iguais à senha.';
+      return;
+    }
+
+    this.isLoading = true;
 
     try {
       const { data, error } =
@@ -220,7 +230,7 @@ export class HomePage implements OnInit {
     }
 
     if (erro.includes('Password should be at least')) {
-      return 'A senha precisa ter pelo menos 6 caracteres.';
+      return 'A senha não atende aos requisitos do serviço de autenticação.';
     }
 
     return erro;

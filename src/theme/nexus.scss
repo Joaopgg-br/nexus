@@ -60,6 +60,43 @@
 #nexus-app .auth-toggle:has(.toggle-slider.register) .toggle-btn:last-of-type { color: #10253e; }
 #nexus-app .auth-form-container { padding-top: 28px; }
 #nexus-app .auth-input { --background: #fff; --color: #101e35; --placeholder-color: #687b91; border: 1px solid #dce4ef; }
+#nexus-app .registration-view .auth-logo {
+  height: calc(218px + env(safe-area-inset-top, 0px));
+  padding-top: calc(20px + env(safe-area-inset-top, 0px));
+}
+#nexus-app .registration-view .logo-icon { width: 48px; height: 48px; border-radius: 16px; }
+#nexus-app .registration-view .logo-text { font-size: 27px; }
+#nexus-app .registration-view .auth-toggle { bottom: 18px; }
+#nexus-app .registration-form {
+  .form-group { margin-bottom: 15px; }
+  .form-group > label { margin-bottom: 5px; color: #263a53; font-size: 14px; }
+  .auth-input { min-height: 48px; }
+  .auth-input:focus-within { border-color: #157367; box-shadow: 0 0 0 2px #15736726; }
+
+  .password-hint {
+    margin: 6px 0 0;
+    color: #50647a;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .password-hint.error-msg,
+  .error-msg { color: #a52525; }
+
+  .terms-panel {
+    padding: 12px 14px;
+    border: 1px solid #dce4ef;
+    border-radius: 14px;
+    background: #fff;
+    color: #263a53;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .terms-choice { display: flex; align-items: center; gap: 10px; min-height: 26px; cursor: pointer; }
+  .terms-choice input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #157367; }
+  .terms-panel a { display: inline-block; margin: 4px 0 0 28px; color: #125c56; font-weight: 600; }
+}
 #nexus-app .btn-link { min-height: 44px; }
 #nexus-app .tab-bar { border: 1px solid #dce4ef; background: #fffffff5; box-shadow: 0 8px 30px #10253e12; padding: 6px 10px; }
 #nexus-app .tab-item { min-width: 52px; min-height: 48px; flex-direction: column; gap: 2px; }
